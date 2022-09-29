@@ -1,4 +1,4 @@
-export { debounce, debounceUntilStable, pubsub }
+export { debounce, debounceUntilStable, pubsub, adjustForContrast, contrastRatio, relativeLuminance }
 
 function debounce (fn, time) {
   let timer = 0;
@@ -91,4 +91,87 @@ function pubsub () {
   return { pub, sub }
 }
 
+function relativeLuminance({ r = 0, g = 0, b = 0 }) {
+  if (r < 0) { r = 0 }
+  if (g < 0) { g = 0 }
+  if (b < 0) { b = 0 }
+  if (r > 255) { r = 255 }
+  if (g > 255) { g = 255 }
+  if (b > 255) { b = 255 }
+
+  function luminanceComponent(c) {
+    c = c / 255
+    return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)
+  }
+
+  const rComp = luminanceComponent(r)
+  const gComp = luminanceComponent(g)
+  const bComp = luminanceComponent(b)
+
+  return 0.2126 * rComp + 0.7152 * gComp + 0.0722 * bComp
+}
+
+function contrastRatio(l1, l2) {
+  const lLight = Math.max(l1, l2)
+  const lDark = Math.min(l1, l2)
+  return (lLight + 0.05) / (lDark + 0.05)
+}
+
+/**
+ * Adjusts the given subjectRgb RGB color to try to meet or exceed the specified contrast ratio target. If the
+ * targetRatio cannot be met, the closer of the lighter and darker calculated colors to the targetRatio will be used.
+ * Note: A more accurate algorithm may want to switch to the HSL or HSV to adjust the brightness.
+ * @param {{ r:number, g:number, b:number }} subjectRgb The subject color being adjusted.
+ * @param {{ r:number, g:number, b:number }} refRgb The reference color.
+ * @param {number} ratioTarget The target contrast ratio from 1 to 21. The recommended readability ratio is 4.5.
+ * @returns The adjusted RGB color for subjectRgb that meets or exceeds the ratioTarget.
+ */
+function adjustForContrast(subjectRgb, refRgb, ratioTarget) {
+
+  let relLumSubject = relativeLuminance({r: subjectRgb.r, g: subjectRgb.g, b: subjectRgb.b})
+  let relLumRef = relativeLuminance({r: refRgb.r, g: refRgb.g, b: refRgb.b})
+  let originalContrastRatio = contrastRatio(relLumSubject, relLumRef)
+
+  let result = {
+    r: subjectRgb.r,
+    g: subjectRgb.g,
+    b: subjectRgb.b,
+    contrastRatio: originalContrastRatio,
+    luminanceScalar: 0,
+    originalContrastRatio: originalContrastRatio,
+  }
+
+  if (ratioTarget > 1 && originalContrastRatio < ratioTarget) {
+    // 117,117,117 is about 4.5 contrast ratio from black or white so we'll use that to scale against, but it'll cause
+    // an over estimate much of the time that can lead to ratios a couple points higher. The algorithm for relative
+    // luminance has 'if' statements in it so this will at least give us a good estimate that shouldn't dip below the
+    // ratioTarget specified.
+    let luminanceScalar = result.luminanceScalar = (ratioTarget - originalContrastRatio) / (ratioTarget - 1)
+    result.r = Math.min(255, subjectRgb.r + 117 * luminanceScalar)
+    result.g = Math.min(255, subjectRgb.g + 117 * luminanceScalar)
+    result.b = Math.min(255, subjectRgb.b + 117 * luminanceScalar)
+    result.contrastRatio = contrastRatio(relativeLuminance(result), relLumRef)
+
+    if (result.contrastRatio < ratioTarget) {
+      // The difference wasn't high enough going up so try again going down.
+      let result2 = {
+        r: Math.max(0, subjectRgb.r - 117 * luminanceScalar),
+        g: Math.max(0, subjectRgb.g - 117 * luminanceScalar),
+        b: Math.max(0, subjectRgb.b - 117 * luminanceScalar),
+        contrastRatio: 1,
+        luminanceScalar: luminanceScalar,
+        originalContrastRatio: originalContrastRatio,
+      }
+      result2.contrastRatio = contrastRatio(relativeLuminance(result2), relLumRef)
+
+      // There's a possibility that neither calculation pushed us to out target so grab the best of the two.
+      if (result2.contrastRatio > result.contrastRatio) {
+        result = result2
+      }
+    }
+  }
+
+  // console.log(result)
+  return result
+}
 

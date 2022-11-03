@@ -19,7 +19,7 @@ function debounce (fn, time) {
  * to the returned function are used.
  * @param {function(...):void} fn The function that will be called once the signal has stabilized.
  * @param {number} time The minimum duration of silence in milliseconds to consider the signal stabilized.
- * @param {string} context A context string to attach to logs.
+ * @param {string} context A context string to attach to logs. Leave null to disable logging to the console.
  * @returns {{function: function(...):void,cancel:function():void,isRunning:function():boolean}} An object containing the methods needed to use the debouncer.
  *          function The hooked function that when called will defer trampolining to the original function until callers have stabilized.
  *          cancel Cancels the debouncing timer if it is still running.
@@ -29,16 +29,14 @@ function debounceUntilStable (fn, time, context = null) {
   let nextDeferredCheckTime
   let deferredProcessingTimer = 0
   let deferredArguments
-  if (context) {
-    context = ` (${context})`
-  } else {
-    context = ''
+  if (context != null) {
+    context = context === '' ? '' : ` (${context})`
   }
   function cancelTimer(cancelled) {
     const isRunning = !!deferredProcessingTimer
     clearTimeout(deferredProcessingTimer)
     deferredProcessingTimer = 0
-    if(isRunning) {
+    if(isRunning && context != null) {
       console.log(`Debounce timer ${cancelled ? 'cancelled' : 'stopped'}${context}.`)
     }
   }
@@ -46,10 +44,10 @@ function debounceUntilStable (fn, time, context = null) {
     if (Date.now() >= nextDeferredCheckTime) {
       // We've had {time}ms of silence so proceed with the function
       cancelTimer(/*cancelled*/ false)
-      console.log(`Running debounced callee${context}.`)
+      if (context != null) { console.log(`Running debounced callee${context}.`) }
       fn.apply(this, deferredArguments)
     } else{
-      console.log(`Debounce timer extended${context}. Checking back in ${nextDeferredCheckTime - Date.now()}ms.`)
+      if (context != null) { console.log(`Debounce timer extended${context}. Checking back in ${nextDeferredCheckTime - Date.now()}ms.`) }
       deferredProcessingTimer = setTimeout(checkForWorkAndRun, Math.max(nextDeferredCheckTime - Date.now(), 15))
     }
   }
@@ -61,7 +59,7 @@ function debounceUntilStable (fn, time, context = null) {
       deferredArguments = arguments
       if (!deferredProcessingTimer) {
         deferredProcessingTimer = setTimeout(checkForWorkAndRun, time)
-        console.log(`Debounce timer started${context}.`)
+        if (context != null) { console.log(`Debounce timer started${context}.`) }
       }
     },
     cancel: () => cancelTimer(/*cancelled*/ true),

@@ -13,19 +13,25 @@ function debounce (fn, time) {
 }
 
 /**
+ * @typedef debounceUntilStableOptions Options for the debounceUntilStable function.
+ * @property {string} context A context string to attach to logs. Leave null to disable logging to the console.
+ * @property {function(...):void} aggregator Aggregates arguments in a queue and calls the target function with an array of arguments instead of a single instance of arguments.
+ */
+
+/**
  * Defers processing of the given function until the specified time has passed since the last call to the returned
  * function. Each subsequent call resets the timer so the specified time must elapse from the final call to the
  * returned function. When the given function is finally called after stabilization, the arguments from the final call
  * to the returned function are used.
  * @param {function(...):void} fn The function that will be called once the signal has stabilized.
  * @param {number} time The minimum duration of silence in milliseconds to consider the signal stabilized.
- * @param {string} context A context string to attach to logs. Leave null to disable logging to the console.
+ * @param {debounceUntilStableOptions} options Options for how to handle debouncing.
  * @returns {{function: function(...):void,cancel:function():void,isRunning:function():boolean}} An object containing the methods needed to use the debouncer.
  *          function The hooked function that when called will defer trampolining to the original function until callers have stabilized.
  *          cancel Cancels the debouncing timer if it is still running.
  *          isRunning Gets whether the debounce timer is running. Returns true if it is running; otherwise, returns false.
  */
-function debounceUntilStable (fn, time, context = null) {
+function debounceUntilStable (fn, time, { context = null, aggregator = null } = {}) {
   let nextDeferredCheckTime
   let deferredProcessingTimer = 0
   let deferredArguments
@@ -57,6 +63,9 @@ function debounceUntilStable (fn, time, context = null) {
       nextDeferredCheckTime = Date.now() + time
       // We only want the last set of arguments
       deferredArguments = arguments
+      if (aggregator) {
+        aggregator.apply(this, arguments)
+      }
       if (!deferredProcessingTimer) {
         deferredProcessingTimer = setTimeout(checkForWorkAndRun, time)
         if (context != null) { console.log(`Debounce timer started${context}.`) }

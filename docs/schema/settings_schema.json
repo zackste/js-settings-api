@@ -1,0 +1,466 @@
+{
+  "$schema": "http://json-schema.org/schema",
+  "description": "Schema for a collection of defined settings that can be persisted.",
+  "properties": {
+    "$schema": true
+  },
+  "additionalProperties": {
+    "$ref": "#/definitions/groupOrSetting"
+  },
+  "propertyNames": {
+    "$ref": "#/definitions/name"
+  },
+  "definitions": {
+    "name": {
+      "description": "The name of the group or setting. Only JS-style (C-style with '$') identifiers permitted. Groups must be nested.",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[$_a-zA-Z][$_a-zA-Z0-9]*$"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1
+    },
+    "store": {
+      "description": "The store in which the setting is persisted. If nothing is specified, the void store will be used and settings will not be persisted across sessions. For groups, this specifies the default store.",
+      "anyOf": [
+        {
+          "enum": [
+            "localStorage",
+            "sessionStorage",
+            "cookie",
+            "memory"
+          ]
+        },
+        {
+          "type": "string",
+          "minLength": 1
+        }
+      ]
+    },
+    "groupOrSetting": {
+      "properties": {
+        "description": {
+          "$ref": "#/definitions/description"
+        },
+        "order": {
+          "description": "A value to use when sorting settings or groups. Order is determined by sorting settings or groups by 'order' in ascending order and then by setting name or 'displayName' in ascending alphabetical order.",
+          "type": "number"
+        },
+        "store": {
+          "$ref": "#/definitions/store"
+        },
+        "notes": {
+          "description": "Maintenance notes that are helpful for developers and code maintainers."
+        },
+        "displayName": {
+          "description": "An optional readable name to use when the group or setting is displayed. This must not conflict with other names or display names within the same group.",
+          "type": "string",
+          "minLength": 0
+        },
+        "cachePolicy": {
+          "description": "Policies for handling caching and accessing the setting store when getting or setting the 'Value' property.",
+          "type": "object",
+          "properties": {
+            "load": {
+              "description": "Policy for loading values from the store. 'always' will load from the store on every 'get Value'. 'initial' will load from the store only on the first 'get Value' if 'Load' has not already been called. Default: initial.",
+              "enum": [
+                "always",
+                "initial"
+              ],
+              "default": "initial"
+            },
+            "save": {
+              "description": "Policy for saving values to the store. 'always' will save to the store on every 'set Value'. 'stale' will save to the store on 'set Value' if the value is considered stale. 'explicit' will only save to the store when 'Save()' is called on the setting.",
+              "enum": [
+                "always",
+                "stale",
+                "explicit"
+              ],
+              "default": "explicit"
+            }
+          }
+        },
+        "tags": {
+          "description": "A list of tags associated with a setting or group default. Tags may be used to group settings into specific UI renderings.",
+          "type": "array",
+          "minItems": 0,
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true,
+          "default": [
+            "IncludeAllSettings"
+          ]
+        }
+      },
+      "oneOf": [
+        {
+          "$ref": "#/definitions/settingGroupEntry"
+        },
+        {
+          "$ref": "#/definitions/settingEntry"
+        }
+      ]
+    },
+    "settingGroupEntry": {
+      "description": "A group entry.",
+      "properties": {
+        "description": {
+          "description": "Description of the group. This should be help text that is meaningful to the end-user in a configuration UI."
+        },
+        "settings": {
+          "description": "The collection of settings under the group.",
+          "additionalProperties": {
+            "$ref": "#/definitions/groupOrSetting"
+          },
+          "propertyNames": {
+            "$ref": "#/definitions/name"
+          }
+        },
+        "cachePolicy": {
+          "description": "Default policies for handling caching and accessing the setting store."
+        }
+      },
+      "required": [
+        "settings"
+      ]
+    },
+    "settingEntry": {
+      "description": "A setting entry.",
+      "properties": {
+        "description": {
+          "description": "Description of the setting. This should be help text that is meaningful to the end-user in a configuration UI."
+        },
+        "value": {
+          "description": "Default value."
+        },
+        "type": {
+          "description": "The type of the setting."
+        },
+        "valueEditor": {
+          "$comment": "The 'valueEditor' and 'type' fields are always assumed to be identical for each type by default. They're offered as separate fields in case a user would like to use a specific type as a basis for a setting and use custom renderers for specific settings.",
+          "description": "The name of a custom editor that will be used when displaying the setting. Custom editors must be registered at runtime before settings are rendered. Settings will only be handed to custom editors if specified in the configuration. Settings that specify unregistered custom editors will not be rendered and a warning will be logged.",
+          "type": "string"
+        },
+        "displayUnits": {
+          "description": "Units that describe the value when displayed to the user. For example: seconds, s, ms, px.",
+          "type": "string",
+          "default": ""
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "oneOf": [
+        {
+          "$ref": "#/definitions/numberSetting"
+        },
+        {
+          "$ref": "#/definitions/rangeSetting"
+        },
+        {
+          "$ref": "#/definitions/stringSetting"
+        },
+        {
+          "$ref": "#/definitions/boolSetting"
+        },
+        {
+          "$ref": "#/definitions/selectSetting"
+        },
+        {
+          "$ref": "#/definitions/hiddenSetting"
+        },
+        {
+          "$ref": "#/definitions/customSetting"
+        }
+      ]
+    },
+    "numberSetting": {
+      "description": "A setting where the value is a number.",
+      "properties": {
+        "type": {
+          "description": "A setting for a number.",
+          "$comment": "Properties should be constrained by the <input type=\"number\"> element properties. https://developer.mozilla.org/en-US/docs/Web/HTML/Element/input/number",
+          "const": "number"
+        },
+        "valueEditor": {
+          "default": "number"
+        },
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "step": {
+          "type": "number"
+        },
+        "value": {
+          "type": "number"
+        }
+      }
+    },
+    "rangeSetting": {
+      "description": "A setting where the value exists within a specific range along steps of a fixed size.",
+      "properties": {
+        "type": {
+          "description": "A setting for a number that must exist within a range. Example: a value of five in a range from one to ten.",
+          "$comment": "Properties should be constrained by the <input type=\"range\"> element properties. https://developer.mozilla.org/en-US/docs/Web/HTML/Element/input/range",
+          "const": "range"
+        },
+        "valueEditor": {
+          "default": "range"
+        },
+        "min": {
+          "type": "number",
+          "default": 0
+        },
+        "max": {
+          "type": "number",
+          "default": 100
+        },
+        "step": {
+          "type": "number",
+          "default": 1
+        },
+        "value": {
+          "type": "number"
+        }
+      }
+    },
+    "stringSetting": {
+      "description": "A setting where the value is a string.",
+      "properties": {
+        "type": {
+          "description": "A setting for an entered string value.",
+          "$comment": "Properties should be constrained by the <input type=\"text\"> element properties. https://developer.mozilla.org/en-US/docs/Web/HTML/Element/input/text",
+          "const": "string"
+        },
+        "valueEditor": {
+          "default": "string"
+        },
+        "value": {
+          "type": "string"
+        },
+        "multiline": {
+          "type": "boolean",
+          "default": false
+        },
+        "minLength": {
+          "type": "number"
+        },
+        "maxLength": {
+          "type": "number",
+          "minimum": 0
+        },
+        "pattern": {
+          "type": "string",
+          "description": "A optional regular expression to constrain valid values."
+        },
+        "options": {
+          "description": "Ordered suggestions that are valid for this setting. These can be simple types or objects with additional metadata.",
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "#/definitions/selectSettingOption"
+              },
+              {
+                "$ref": "#/definitions/selectSettingOptionWithMetadata"
+              }
+            ]
+          }
+        },
+        "strictOptions": {
+          "description": "True if the value must match one of the specified options or false if the value does not need to match any of suggested options. Default: false.",
+          "type": "boolean",
+          "default": false
+        }
+      }
+    },
+    "boolSetting": {
+      "description": "A setting where the value can be represented by true/false states.",
+      "properties": {
+        "type": {
+          "description": "A setting for a toggleable value that can be represented as 'true' or 'false'.",
+          "const": "bool"
+        },
+        "valueEditor": {
+          "default": "bool"
+        },
+        "value": {
+          "type": "boolean"
+        },
+        "trueDisplayValue": {
+          "description": "An optional display string for a 'true' value.",
+          "type": "string",
+          "default": "True"
+        },
+        "falseDisplayValue": {
+          "description": "An optional display string for a 'false' value.",
+          "type": "string",
+          "default": "False"
+        }
+      }
+    },
+    "selectSetting": {
+      "description": "A setting where the value is a member of a determinate list.",
+      "properties": {
+        "type": {
+          "description": "A selection based setting where one or more values are selected from a set of options.",
+          "const": "select"
+        },
+        "valueEditor": {
+          "default": "select"
+        },
+        "value": {
+          "description": "Default value. Must be a string, number, or null when 'multiselect' is false; otherwise, must be an array with zero or more values when 'multiselect' is true."
+        },
+        "minLength": {
+          "type": "number",
+          "minimum": 0
+        },
+        "maxLength": {
+          "type": "number"
+        },
+        "minItems": {
+          "type": "number",
+          "minimum": 0
+        },
+        "maxItems": {
+          "type": "number"
+        },
+        "multiselect": {
+          "description": "True to enable multiselection; otherwise, only single item selection is permitted.",
+          "type": "boolean",
+          "default": false
+        },
+        "canAddOrRemove": {
+          "description": "True to permit adding or removing values from the available options; otherwise, options cannot be modified by the user.",
+          "type": "boolean",
+          "default": false
+        },
+        "options": {
+          "description": "Ordered options that are valid for this setting. These can be simple types or objects with additional metadata.",
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "#/definitions/selectSettingOption"
+              },
+              {
+                "$ref": "#/definitions/selectSettingOptionWithMetadata"
+              }
+            ]
+          }
+        }
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "multiselect": {
+              "const": true
+            },
+            "value": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/selectSettingOption"
+              }
+            }
+          },
+          "required": [
+            "multiselect"
+          ]
+        },
+        {
+          "properties": {
+            "multiselect": {
+              "const": false
+            },
+            "value": {
+              "$ref": "#/definitions/selectSettingOption"
+            }
+          }
+        }
+      ],
+      "required": [
+        "options"
+      ]
+    },
+    "selectSettingOption": {
+      "type": [
+        "string",
+        "number",
+        "null"
+      ]
+    },
+    "selectSettingOptionWithMetadata": {
+      "type": "object",
+      "properties": {
+        "displayValue": {
+          "description": "An optional readable value to display. If not provided, the 'value' will be used.",
+          "type": "string"
+        },
+        "value": {
+          "description": "An option for a 'select'-type setting. Values can be of type string, number, or null.",
+          "$ref": "#/definitions/selectSettingOption"
+        },
+        "description": {
+          "description": "An optional, displayable description of this option. This may be used for static information or temporary context such as through a tooltip.",
+          "type": "string"
+        },
+        "preventRemove": {
+          "description": "An optional setting to prevent removal from the list if 'canAddOrRemove' is set to 'true'.",
+          "type": "boolean",
+          "default": false
+        },
+        "order": {
+          "description": "An optional, explicit prioritization for ordering entries. When omitted, listed order is maintained and entries with 'order' values are sorted with ascending order and listed first.",
+          "type": "number"
+        },
+        "disabled": {
+          "description": "True to show the item as disabled and prevent selection of the entry by the user when displayed; otherwise, false.",
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "required": [
+        "value"
+      ]
+    },
+    "hiddenSetting": {
+      "description": "A setting with no specific type that is not intended to be directly user-editable.",
+      "properties": {
+        "type": {
+          "description": "A setting with no type safety that can only be accessed programmatically and will not be displayed to the user.",
+          "const": "hidden"
+        }
+      },
+      "not": {
+        "description": "A 'hidden' setting cannot specify a valueEditor.",
+        "required": [
+          "valueEditor"
+        ]
+      }
+    },
+    "customSetting": {
+      "description": "A custom setting with specialized metadata and handling.",
+      "properties": {
+        "type": {
+          "type": "string",
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "range",
+              "string",
+              "bool",
+              "select",
+              "hidden"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

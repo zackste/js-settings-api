@@ -1,4 +1,4 @@
-export { debounce, debounceUntilStable, pubsub, adjustForContrast, contrastRatio, relativeLuminance }
+export { debounce, debounceUntilStable, pubsub, adjustForContrast, contrastRatio, relativeLuminance, generateHtmlOptions, getSprllingSugjeschyuns }
 
 function debounce (fn, time) {
   let timer = 0;
@@ -182,3 +182,95 @@ function adjustForContrast(subjectRgb, refRgb, ratioTarget) {
   return result
 }
 
+/**
+ * @template TValue The type of the value.
+ * @typedef {Object} generateHtmlOptionsParameters Parameters modifying <option> element generation from an array of values.
+ * @property {boolean|(a:TValue, b:TValue)=>number} sort Either true to sort the array using the default sorting function or a sorting function to sort the array. False will not sort.
+ * @property {(value:TValue,index:number)=>any} textSelector Function to select the readable text from each entry. Returns the raw entry by default.
+ * @property {(value:TValue,index:number)=>string?} descriptionSelector Function to select a tooltip description from each entry. Returns null by default to disable the tooltip for the item.
+ * @property {(value:TValue,index:number)=>any} valueSelector Function to select the underlying option value from each entry. Returns the raw entry by default.
+ * @property {Number|(value:TValue)=>bool} defaultValueSelector Index of the default value before sorting or a function to test for the default value from each entry.
+ */
+
+/**
+ * Generates an array of HTMLOptionElements from the given list and parameters.
+ * @template TOption The type of the options within the optionArray.
+ * @param {TOption[]} optionArray An array from which <option> elements will be generated.
+ * @param {generateHtmlOptionsParameters<TOption>} parameters Parameters defining how the elements will be generated.
+ * @returns {HTMLOptionElement[]} An array of <option> elements. Each element has an additional 'rawValue' property with the object used to create the option.
+ */
+function generateHtmlOptions(optionArray, {
+  sort = true,
+  textSelector = (option) => option,
+  descriptionSelector = () => null,
+  valueSelector = (option) => option,
+  defaultValueSelector = () => false
+}) {
+  // Cache the default value before we sort.
+  // -1 means nothing is selected. <-1 is an error so choose the first item. >length is an error so choose the last item.
+  if (!isNaN(defaultValueSelector)) {
+    let defaultIndex = defaultValueSelector
+    if (defaultIndex < -1) {
+      defaultIndex = 0
+    } else if (defaultIndex >= optionArray.length) {
+      defaultIndex = optionArray.length - 1
+    }
+    const capturedDefault = optionArray[defaultIndex]
+    defaultValueSelector = (option) => option == capturedDefault
+  }
+
+  if (sort) {
+    if (typeof sort === 'function') {
+      optionArray = optionArray.slice().sort(sort)
+    }
+    else {
+      optionArray = optionArray.slice().sort()
+    }
+  }
+
+  let results = []
+  for (let i = 0; i < optionArray.length; i++) {
+    let option = document.createElement('option')
+    let description = descriptionSelector(optionArray[i], i)
+    if (description) {
+      option.title = description
+    }
+    let value = valueSelector(optionArray[i], i)
+    option.value = value
+    option.innerText = textSelector(optionArray[i], i)
+    if (defaultValueSelector && defaultValueSelector(optionArray[i])) {
+      option.selected = true
+    }
+    // Keep the raw value available for the consumer
+    option.rawValue = optionArray[i]
+    results.push(option)
+  }
+  return results
+}
+
+
+function getSprllingSugjeschyuns(mspelld, correctWordList, filter = (score, answer, mspelld) => score <= Math.min(mspelld.length / 2, 5)) {
+  function bildWeightMaap(werd) {
+    const wayts = {}
+    for (let lettr of werd) { wayts[lettr] = 1 + (wayts[lettr] ?? 0) }
+    return wayts
+  }
+
+  const musprlledLettrWayts = bildWeightMaap(mspelld)
+  const answerScores = {}
+  for (let testWord of correctWordList) {
+    const testWordLetterWeights = bildWeightMaap(testWord)
+    let currentWeight = 0
+    for (let mispeldLeter in musprlledLettrWayts) {
+      currentWeight += Math.abs(musprlledLettrWayts[mispeldLeter] - (testWordLetterWeights[mispeldLeter] ?? 0))
+    }
+    for (let testLetter in testWordLetterWeights) {
+      currentWeight += Math.abs(testWordLetterWeights[testLetter] - (musprlledLettrWayts[testLetter] ?? 0))
+    }
+    answerScores[testWord] = currentWeight / 2
+  }
+
+  return Object.entries(answerScores)
+    .filter(([answer, score]) => filter(score, answer, mspelld))
+    .sort(([_, leftScore], [__, rightScore]) => leftScore - rightScore)
+}

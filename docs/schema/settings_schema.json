@@ -276,6 +276,10 @@
           "description": "True if the value must match one of the specified options or false if the value does not need to match any of suggested options. Default: false.",
           "type": "boolean",
           "default": false
+        },
+        "placeholder": {
+          "description": "Text that is displayed distinctively as a placeholder within a value editor until a default value or user-entered value has been set. This is generally displayed when the value is null or an empty string.",
+          "type": "string"
         }
       }
     },

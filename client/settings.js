@@ -874,6 +874,7 @@ class StringSetting extends Setting {
   #pattern
   #options
   #strictOptions
+  #placeholder
 
   /**
    * @typedef _stringSettingConfiguration
@@ -887,7 +888,7 @@ class StringSetting extends Setting {
    * @param {string} key 
    * @param {settingConfiguration & _stringSettingConfiguration} configuration 
    */
-  constructor(key, { minLength, maxLength, pattern, options = [], strictOptions = false, ...configuration }) {
+  constructor(key, { minLength, maxLength, pattern, options = [], strictOptions = false, placeholder, ...configuration }) {
     super(key, configuration)
 
     this.#minLength = minLength
@@ -895,6 +896,7 @@ class StringSetting extends Setting {
     this.#pattern = pattern
     this.#options = options
     this.#strictOptions = strictOptions
+    this.#placeholder = placeholder
   }
 
   get MinLength() { return this.#minLength }
@@ -922,6 +924,13 @@ class StringSetting extends Setting {
    */
   get StrictOptions() { return this.#strictOptions }
   set StrictOptions(value) { this.#strictOptions = value }
+
+  /**
+   * Gets or sets placeholder text for a value editor when neither a default value nor a user-entered value have been
+   * set.
+   */
+  get Placeholder() { return this.#placeholder }
+  set Placeholder(value) { this.#placeholder = value }
 }
 Setting.RegisterType(StringSetting, "string")
 
@@ -1212,6 +1221,7 @@ class StringSettingValueEditorFactory extends SettingValueEditorFactory {
     if (setting.MinLength != null) { valueEditorElement.min = setting.MinLength }
     if (setting.MaxLength != null) { valueEditorElement.max = setting.MaxLength }
     if (setting.Pattern != null) { valueEditorElement.pattern = setting.Pattern }
+    if (setting.Placeholder != null) { valueEditorElement.placeholder = setting.Placeholder }
     valueEditorElement.value = setting.Value
     valueEditorElement.addEventListener('change', this.#onChange.bind(this, setting, valueEditorElement))
     valueEditorElement.title = `${setting.DisplayName ?? setting.Key}${setting.Description ? `: ${setting.Description}` : ''}`

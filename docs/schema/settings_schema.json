@@ -147,6 +147,11 @@
           "description": "Units that describe the value when displayed to the user. For example: seconds, s, ms, px.",
           "type": "string",
           "default": ""
+        },
+        "storeKey": {
+          "description": "An overridden key value to use when persisiting to the associated store. Keys must be compatible with the associated store's policies for keys. Default: The full path to this setting is used.",
+          "type": "string",
+          "minLength": 1
         }
       },
       "required": [

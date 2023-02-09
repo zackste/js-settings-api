@@ -670,6 +670,7 @@ export class Setting extends GroupEntry {
   #defaultValue
   #type
   #valueEditor
+  #storeKey
 
   /**
    * @type {string}
@@ -688,7 +689,7 @@ export class Setting extends GroupEntry {
    * @param {boolean?} markLoaded True to skip the initial load from the store and use the default value as the current
    *    value; otherwise, false. Default: false.
    */
-  constructor(key, { value, displayUnits = '', valueEditor = null, type = null, ...configuration }, markLoaded) {
+  constructor(key, { value, displayUnits = '', valueEditor = null, type = null, storeKey = null, ...configuration }, markLoaded) {
     super(key, configuration)
 
     if (value == undefined) {
@@ -703,6 +704,8 @@ export class Setting extends GroupEntry {
     this.#displayUnits = displayUnits
     this.#type = type
     this.#valueEditor = valueEditor
+
+    this.#storeKey = storeKey ?? key
 
     this.#eventValueChange = pubsub()
   }
@@ -719,7 +722,7 @@ export class Setting extends GroupEntry {
         this.#LoadInternal({ force })
       }
       const stringifiedValue = JSON.stringify(this.#value, Stringifier.Replacer)
-      this.GetStore().Save(this.Key, stringifiedValue, options)
+      this.GetStore().Save(this.StoreKey, stringifiedValue, options)
       this.#stale = false
       this.#loaded = true
     }
@@ -740,7 +743,7 @@ export class Setting extends GroupEntry {
   }
 
   #LoadInternal({ force = false, ...options } = {}) {
-    const stringifiedValue = this.GetStore().Load(this.Key, options)
+    const stringifiedValue = this.GetStore().Load(this.StoreKey, options)
     if (stringifiedValue || force) {
       this.#value = JSON.parse(stringifiedValue, Stringifier.Reviver)
     }
@@ -757,7 +760,7 @@ export class Setting extends GroupEntry {
   ResetAndRemove(options = {}) {
     const oldValue = this.#value
     this.Value = this.DefaultValue
-    this.GetStore().Remove(this.Key, options)
+    this.GetStore().Remove(this.StoreKey, options)
     return oldValue
   }
 
@@ -835,6 +838,13 @@ export class Setting extends GroupEntry {
   set ValueEditor(name) {
     this.#valueEditor = name
   }
+
+  /**
+   * Gets or sets the key used when persisiting to the associated store. Keys must be compatible with the associated
+   * store's policies for keys. Default: The 'Key' property of this setting is used.
+   */
+  get StoreKey() { return this.#storeKey ?? this.Key }
+  set StoreKey(key) { this.#storeKey = key }
 
   /**
    * Instantiates the default value editor as specified by the `ValueEditor` property.
@@ -1159,13 +1169,6 @@ export class SettingValueEditorFactory {
    */
   static get VoidEditor() {
     return this.#voidEditor
-  }
-
-  /**
-   * @param {Object<string,any>?} options Additional arguments for instantiating the factory.
-   */
-  constructor(options = {}) {
-    options
   }
 
   /**
@@ -1699,7 +1702,7 @@ SettingStore.RegisterStoreInstance(new MemorySettingStore(), "memory")
  * A store with which settings are backed by a `Storage` instance.
  * @example `new StorageSettingStore(window.localStorage)`
  */
-class StorageSettingStore extends SettingStore {
+export class StorageSettingStore extends SettingStore {
   #storage
 
   /**
@@ -1728,7 +1731,28 @@ SettingStore.RegisterStoreInstance(new StorageSettingStore(window.sessionStorage
 /**
  * A store with which settings are backed by the current context's cookie jar.
  */
-class CookieJarSettingStore extends SettingStore {
+export class CookieJarSettingStore extends SettingStore {
+  #defaultMaxAge
+  #defaultPartitioned
+  #defaultPath
+  #defaultSameSite
+  #defaultSecure
+
+  constructor(
+    defaultMaxAge = null,
+    defaultPartitioned = null,
+    defaultPath = null,
+    defaultSameSite = null,
+    defaultSecure = null
+  ) {
+    super()
+    this.#defaultMaxAge = defaultMaxAge
+    this.#defaultPartitioned = defaultPartitioned
+    this.#defaultPath = defaultPath
+    this.#defaultSameSite = defaultSameSite
+    this.#defaultSecure = defaultSecure
+  }
+
   Load(key) {
     const splitValue = "; "
     const searchString = `${splitValue}${key}=`
@@ -1751,11 +1775,19 @@ class CookieJarSettingStore extends SettingStore {
    * @param {number} options.maxAge The maximum age for which the value should be persisted before being automatically
    *    deleted.
    */
-  Save(key, value, { maxAge }) {
+  Save(key, value, {
+    maxAge = this.#defaultMaxAge,
+    partitioned = this.#defaultPartitioned,
+    path = this.#defaultPath,
+    sameSite = this.#defaultSameSite,
+    secure = this.#defaultSecure
+  }) {
     const options = ""
-    if (maxAge || maxAge === "0") {
-      options += `; Max-Age=${maxAge}`
-    }
+    if (maxAge || maxAge === "0") { options += `; Max-Age=${maxAge}` }
+    if (partitioned) { options += "; Partitioned" }
+    if (path) { options += `; Path=${path}` }
+    if (sameSite) { options += `; SameSite=${sameSite}` }
+    if (secure) { options += `; Secure` }
     document.cookie = `${key}=${encodeURIComponent(value)}${options}`
   }
 
@@ -1797,7 +1829,7 @@ export class Stringifier {
    * Registers the given stringification functions to the given type.
    * @template TSerializable
    * @template TSerialized
-   * @param {new()} type The type of the value being stringified. This will be compared with `instanceof`.
+   * @param {new()=>TSerializable} type The type of the value being stringified. This will be compared with `instanceof`.
    * @param {stringifyReplacer<TSerializable,TSerialized>?} replacer A function that will be called for each matching
    *    type when JSON.stringify() is called.
    * @param {stringifyReviver<TSerializable,TSerialized>?} reviver A function that will be called for each matching
@@ -1819,7 +1851,7 @@ export class Stringifier {
 
   /**
    * Unregisters the stringifier currently registered to the given type.
-   * @param {new()|string} type The type or type name of the value being stringified. This will be compared with
+   * @param {(new())|string} type The type or type name of the value being stringified. This will be compared with
    *    `instanceof`.
    * @returns {boolean} True if it was found and unregistered; otherwise, false.
    */

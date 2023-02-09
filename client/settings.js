@@ -2025,6 +2025,20 @@ class Settings {
   }
 
   /**
+   * Recursively resets and removes persisted settings that are identical to their default values. Note: This may not be desireable if the
+   * user explicitly chose a default setting as calling this API could revert that selection if a subsequent change alters the default
+   * value.
+   * @param {saveOptions} options Optional additional arguments for the setting store when calling `ResetAndRemove(options)`.
+   */
+  PruneStoreDefaults({ force = false, ...options } = {}) {
+    for (/** @type {Setting} */ let setting of this.Enumerate(/*settingsOnly*/ true)) {
+      if (setting.Value == setting.DefaultValue) {
+        setting.ResetAndRemove({ force, ...options })
+      }
+    }
+  }
+
+  /**
    * Adds the setting or group instance to the top-level settings.
    * @param {Setting|Group} settingOrGroup The setting or group being added.
    */

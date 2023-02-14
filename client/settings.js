@@ -1067,11 +1067,66 @@ class SelectSetting extends Setting {
 }
 Setting.RegisterType(SelectSetting, "select")
 
+/**
+ * @typedef ListViewValue
+ * @property {string?} displayValue
+ * @property {any} value
+ * @property {string?} description
+ * @property {boolean?} preventRemove
+ * @property {number?} order
+ * @property {boolean?} disabled
+ */
+
+/**
+ * A list-view setting where the value is a list that can be managed directly.
+ */
+class ListViewSetting extends Setting {
+  /**
+   * @type {ListViewValue[]?}
+   */
+  get Value() {
+    return super.Value
+  }
+  set Value(value) {
+    super.Value = value
+  }
+
+  /**
+   * @type {ListViewValue[]?}
+   */
+  get DefaultValue() {
+    return super.DefaultValue
+  }
+  set DefaultValue(value) {
+    super.DefaultValue = value
+  }
+}
+Setting.RegisterType(ListViewSetting, "list-view")
 
 
 
 
 
+
+/**
+ * @template {any} [TRawValue=any] The specific type contained in `rawValue`.
+ * 
+ * @typedef _rawValueInterface
+ * @property {TRawValue} rawValue The raw, underlying value that is backing an element.
+ * 
+ * @typedef _HTMLSelectElementWithExtendedOptions
+ * @property {HTMLCollectionOf<HTMLOptionElement & _rawValueInterface>} options
+ * @property {HTMLCollectionOf<HTMLOptionElement & _rawValueInterface>} selectedOptions
+ * 
+ * @typedef {HTMLSelectElement & _HTMLSelectElementWithExtendedOptions} HTMLSelectElementWithExtendedOptions
+ *    An HTMLSelectElement where the options entries can have a `rawValue` property holding the underlying value.
+ * 
+ * @typedef _HTMLDataListElementWithExtendedOptions
+ * @property {HTMLCollectionOf<HTMLOptionElement & _rawValueInterface>} options
+ * 
+ * @typedef {HTMLDataListElement & _HTMLDataListElementWithExtendedOptions} HTMLDataListElementWithExtendedOptions
+ *    An HTMLDataListElement where the options entries can have a `rawValue` property holding the underlying value.
+ */
 
 /**
  * @template {HTMLElement} [T=HTMLElement] The specific HTMLElement type returned by valueEditorElement.
@@ -1082,6 +1137,23 @@ Setting.RegisterType(SelectSetting, "select")
  *    `valueEditorElement`.
  * @property {(()=>any)?} valueGetter A getter to get the current raw value of the `valueEditorElement`.
  * @property {(()=>string)?} displayValueGetter A getter to get the readable display value of the `valueEditorElement`.
+ */
+
+/**
+ * @typedef _listViewSettingValueEditorConfiguration
+ * @property {()=>any[]} valueGetter A getter to get the raw values of all the entries from `valueEditorElement`.
+ * @property {()=>any[]} selectedValueGetter A getter to get the raw values of the selected entries from
+ *    `valueEditorElement`.
+ * @property {(values:any[])=>void} insertValues Inserts the specified values as options into the select control.
+ * @property {()=>void} refreshValues Refreshes the displayed options from their raw values. No new entries are added
+ *    and no entries are removed.
+ * @property {()=>any[]} removeSelected Removes the selected entries from the control and returns the values that
+ *    were backing the entries.
+ * @property {()=>void} moveSelectedUp Consolidates and moves the selected entries up the list.
+ * @property {()=>void} moveSelectedDown Consolidates and moves the selected entries down the list.
+ * 
+ * @typedef {settingValueEditorConfiguration<HTMLSelectElementWithExtendedOptions> & _listViewSettingValueEditorConfiguration} listViewSettingValueEditorConfiguration
+ *    Generated objects and accessors defining a value editor instance.
  */
 
 /**
@@ -1580,6 +1652,174 @@ class SelectRangeSettingValueEditorFactory extends SettingValueEditorFactory {
   }
 }
 SettingValueEditorFactory.RegisterFactoryInstance(new SelectRangeSettingValueEditorFactory(), 'select-range')
+
+/**
+ * Value editor factory for a drop-down string selector or a multi-select string panel.
+ */
+class ListViewSettingValueEditorFactory extends SettingValueEditorFactory {
+  /**
+   * @param {ListViewSetting} setting
+   * @param {HTMLSelectElementWithExtendedOptions<ListViewValue>} element 
+   */
+  #updateSettingValue(setting, element) {
+    setting.Value = [...element.options].map(option => option.rawValue)
+  }
+
+  /**
+   * @param {ListViewValue} v 
+   * @returns string
+   */
+  #generateValues_textSelector(v) {
+    return v['displayValue'] ?? JSON.stringify(v['value'])
+  }
+
+  /**
+   * @param {ListViewValue} v 
+   * @returns string
+   */
+  #generateValues_descriptionSelector(v) {
+    return v['description']
+  }
+
+  /**
+   * @param {Array<ListViewValue>?} valueArray 
+   * @param {boolean} selectAllValues 
+   */
+  #generateValues(valueArray, selectAllValues) {
+    const optionArray = generateHtmlOptions(valueArray || [], {
+      // TODO: figure out sorting
+      // sort: (vLeft, vRight) => {
+      //   vLeft instanceof Object ? (undefined != vLeft['order'] ? vLeft['order'] : (vLeft['displayValue'] ?? vLeft['value'])) : v
+      //   vRight instanceof Object ? (undefined != vRight['order'] ? vRight['order'] : (vRight['displayValue'] ?? vRight['value'])) : v
+      //   return vLeft - vRight
+      // },
+      sort: false,
+      textSelector: (v, _i) => this.#generateValues_textSelector(v),
+      descriptionSelector: (v, _i) => this.#generateValues_descriptionSelector(v),
+      valueSelector: (_v, _i) => null,
+      defaultValueSelector: (_i) => selectAllValues
+    })
+    return optionArray
+  }
+
+  /**
+   * @param {HTMLSelectElementWithExtendedOptions<ListViewValue>} element 
+   */
+  #refreshExistingOptionsFromRawValues(element) {
+    for (let option of element) {
+      let rawValue = option.rawValue
+      option.innerText = this.#generateValues_textSelector(rawValue)
+      let description = this.#generateValues_descriptionSelector(rawValue)
+      if (description) {
+        option.title = description
+      }
+    }
+  }
+
+  /**
+   * Instantiates the value editor.
+   * @param {ListViewSetting} setting The setting for which the editor is being instantiated.
+   * @returns {listViewSettingValueEditorConfiguration} The instantiated editor:
+   * ```
+   * {
+   *   valueEditorElement : <select id='(unique id)'
+   *                                multiple='(setting.Multiselect)'
+   *                                max='(setting.Max)'
+   *                                title='(setting.DisplayName ?? setting.Description)'>
+   *                          <option rawValue='(setting)'/>
+   *                          ...
+   *                        </select>,
+   *   valueGetter        : () => valueEditorElement.options,
+   *   selectedValueGetter: () => valueEditorElement.selectedOptions,
+   *   displayValueGetter : () => valueGetter().join(', ')
+   *   insertValues       : (values) => void,
+   *   refreshValues      : () => void
+   *   removeSelected     : () => rawValue[],
+   *   moveSelectedUp     : () => void,
+   *   moveSelectedDown   : () => void
+   * }
+   * ```
+   */
+  CreateValueEditor(setting) {
+    const valueEditorElement = document.createElement("select")
+    valueEditorElement.id = setting.GetAnchorKey()
+    valueEditorElement.multiple = true
+    valueEditorElement.title = `${setting.DisplayName ?? setting.Key}${setting.Description ? `: ${setting.Description}` : ''}`
+    valueEditorElement.append(...this.#generateValues(setting.Value ?? [], /*selectAllValues*/ false))
+
+    return {
+      valueEditorElement,
+      valueGetter: () => [...valueEditorElement.options].map((valueElement) => valueElement.rawValue),
+      selectedValueGetter: () => [...valueEditorElement.selectedOptions].map((valueElement) => valueElement.rawValue),
+      displayValueGetter: () => {
+        return [...valueEditorElement.options].map((valueElement) => valueElement.innerText).join(', ')
+      },
+      insertValues: (values) => {
+        if (values && values.length != 0) {
+          if (!Array.isArray(values)) {
+            throw Error('`values` must be an array value when passed to `insertValues(values)`.')
+          }
+          const newEntries = this.#generateValues(values, /*selectAllValues*/ true)
+          const currentlySelected = valueEditorElement.querySelectorAll('option:checked')
+          // TODO: determine if we should ALWAYS append to the end instead of after selected.
+          if (currentlySelected.length > 0) {
+            // Add them after the last selected one
+            currentlySelected[currentlySelected.length - 1].after(...newEntries)
+          }
+          else {
+            // Add them at the end
+            valueEditorElement.append(...newEntries)
+          }
+          this.#updateSettingValue(setting, valueEditorElement)
+          valueEditorElement.dispatchEvent(new Event('change'))
+        }
+      },
+      refreshValues: () => {
+        this.#refreshExistingOptionsFromRawValues(valueEditorElement)
+        this.#updateSettingValue(setting, valueEditorElement)
+        valueEditorElement.dispatchEvent(new Event('change'))
+      },
+      removeSelected: () => {
+        const currentlySelected = [...valueEditorElement.querySelectorAll('option:checked')]
+        currentlySelected.forEach(e => e.remove())
+        this.#updateSettingValue(setting, valueEditorElement)
+        valueEditorElement.dispatchEvent(new Event('change'))
+        return currentlySelected.map(e => e.rawValue)
+      },
+      moveSelectedUp: () => {
+        const currentlySelected = [...valueEditorElement.querySelectorAll('option:checked')]
+        if (currentlySelected.length > 0) {
+          const insertBefore = currentlySelected[0].previousElementSibling
+          if (insertBefore) {
+            insertBefore.before(...currentlySelected)
+          }
+          else {
+            // This should consolidate sparse entries
+            valueEditorElement.prepend(...currentlySelected)
+          }
+          this.#updateSettingValue(setting, valueEditorElement)
+          valueEditorElement.dispatchEvent(new Event('change'))
+        }
+      },
+      moveSelectedDown: () => {
+        const currentlySelected = [...valueEditorElement.querySelectorAll('option:checked')]
+        if (currentlySelected.length > 0) {
+          const insertAfter = currentlySelected[currentlySelected.length - 1].nextElementSibling
+          if (insertAfter) {
+            insertAfter.after(...currentlySelected)
+          }
+          else {
+            // This should consolidate sparse entries
+            valueEditorElement.append(...currentlySelected)
+          }
+          this.#updateSettingValue(setting, valueEditorElement)
+          valueEditorElement.dispatchEvent(new Event('change'))
+        }
+      }
+    }
+  }
+}
+SettingValueEditorFactory.RegisterFactoryInstance(new ListViewSettingValueEditorFactory(), 'list-view')
 
 
 

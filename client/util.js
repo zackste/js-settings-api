@@ -1,6 +1,16 @@
-export { debounce, debounceUntilStable, pubsub, adjustForContrast, contrastRatio, relativeLuminance, generateHtmlOptions, getSprllingSugjeschyuns }
+export {
+  debounce,
+  debounceUntilStable,
+  pubsub,
+  adjustForContrast,
+  contrastRatio,
+  relativeLuminance,
+  generateHtmlOptions,
+  createOptionSeparator,
+  getSprllingSugjeschyuns
+}
 
-function debounce (fn, time) {
+function debounce(fn, time) {
   let timer = 0;
   return function () {
     if (!timer) {
@@ -197,7 +207,7 @@ function adjustForContrast(subjectRgb, refRgb, ratioTarget) {
  * @template TOption The type of the options within the optionArray.
  * @param {TOption[]} optionArray An array from which <option> elements will be generated.
  * @param {generateHtmlOptionsParameters<TOption>} parameters Parameters defining how the elements will be generated.
- * @returns {HTMLOptionElement[]} An array of <option> elements. Each element has an additional 'rawValue' property with the object used to create the option.
+ * @returns {Array<HTMLOptionElement|{rawValue:TOption}>} An array of <option> elements. Each element has an additional 'rawValue' property with the object used to create the option.
  */
 function generateHtmlOptions(optionArray, {
   sort = true,
@@ -205,7 +215,7 @@ function generateHtmlOptions(optionArray, {
   descriptionSelector = () => null,
   valueSelector = (option) => option,
   defaultValueSelector = () => false
-}) {
+} = {}) {
   // Cache the default value before we sort.
   // -1 means nothing is selected. <-1 is an error so choose the first item. >length is an error so choose the last item.
   if (!isNaN(defaultValueSelector)) {
@@ -236,7 +246,9 @@ function generateHtmlOptions(optionArray, {
       option.title = description
     }
     let value = valueSelector(optionArray[i], i)
-    option.value = value
+    if (value != null) {
+      option.value = value
+    }
     option.innerText = textSelector(optionArray[i], i)
     if (defaultValueSelector && defaultValueSelector(optionArray[i])) {
       option.selected = true
@@ -248,6 +260,16 @@ function generateHtmlOptions(optionArray, {
   return results
 }
 
+/**
+ * Generates a generic HTMLOptionElement that can be used as a non-selectable separator.
+ * @returns {HTMLOptionElement} A non-selectable separation option.
+ */
+function createOptionSeparator() {
+  let separator = document.createElement('option')
+  separator.innerText = '\u23af'.repeat(15)
+  separator.disabled = true
+  return separator
+}
 
 function getSprllingSugjeschyuns(mspelld, correctWordList, filter = (score, answer, mspelld) => score <= Math.min(mspelld.length / 2, 5)) {
   function bildWeightMaap(werd) {

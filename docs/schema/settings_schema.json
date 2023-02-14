@@ -178,6 +178,9 @@
         },
         {
           "$ref": "#/definitions/customSetting"
+        },
+        {
+          "$ref": "#/definitions/listViewSetting"
         }
       ]
     },
@@ -438,6 +441,39 @@
         "value"
       ]
     },
+    "relaxedSettingOptionWithMetadata": {
+      "type": "object",
+      "properties": {
+        "displayValue": {
+          "description": "A readable value to display. If not provided, the 'value' will be serialized to JSON and used here.",
+          "type": "string"
+        },
+        "value": {
+          "description": "The underlying value for the option. This can be anything that is serializeable to JSON. If this value is not specified, the 'displayValue' should be populated."
+        },
+        "description": {
+          "description": "An optional, displayable description of this option. This may be used for static information or temporary context such as through a tooltip.",
+          "type": "string"
+        },
+        "preventRemove": {
+          "description": "An optional setting to prevent removal from the list if 'canAddOrRemove' is set to 'true'.",
+          "type": "boolean",
+          "default": false
+        },
+        "order": {
+          "description": "An optional, explicit prioritization for ordering entries. When omitted, listed order is maintained and entries with 'order' values are sorted with ascending order and listed first.",
+          "type": "number"
+        },
+        "disabled": {
+          "description": "True to show the item as disabled and prevent selection of the entry by the user when displayed; otherwise, false.",
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "required": [
+        "value"
+      ]
+    },
     "hiddenSetting": {
       "description": "A setting with no specific type that is not intended to be directly user-editable.",
       "properties": {
@@ -453,6 +489,24 @@
         ]
       }
     },
+    "listViewSetting": {
+      "description": "A setting where the values are represented in an array with entries that have a specific schema.",
+      "properties": {
+        "type": {
+          "description": "A setting where the values are represented in an array with entries that have a specific schema.",
+          "const": "list-view"
+        },
+        "valueEditor": {
+          "default": "list-view"
+        },
+        "value": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/relaxedSettingOptionWithMetadata"
+          }
+        }
+      }
+    },
     "customSetting": {
       "description": "A custom setting with specialized metadata and handling.",
       "properties": {
@@ -465,7 +519,8 @@
               "string",
               "bool",
               "select",
-              "hidden"
+              "hidden",
+              "list-view"
             ]
           }
         }

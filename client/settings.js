@@ -1075,6 +1075,7 @@ Setting.RegisterType(SelectSetting, "select")
  * @property {boolean?} preventRemove
  * @property {number?} order
  * @property {boolean?} disabled
+ * @property {boolean?} pseudoDisabled
  */
 
 /**
@@ -1293,8 +1294,14 @@ class StringSettingValueEditorFactory extends SettingValueEditorFactory {
     const valueEditorElement = document.createElement("input")
     valueEditorElement.type = "text"
     valueEditorElement.id = setting.GetAnchorKey()
-    if (setting.MinLength != null) { valueEditorElement.min = setting.MinLength }
-    if (setting.MaxLength != null) { valueEditorElement.max = setting.MaxLength }
+    if (setting.MinLength != null) {
+      valueEditorElement.minLength = setting.MinLength
+      valueEditorElement.required = setting.MinLength > 0
+    }
+    if (setting.MaxLength != null) {
+      valueEditorElement.maxLength = setting.MaxLength
+      valueEditorElement.required = setting.MinLength > 0
+    }
     if (setting.Pattern != null) { valueEditorElement.pattern = setting.Pattern }
     if (setting.Placeholder != null) { valueEditorElement.placeholder = setting.Placeholder }
     valueEditorElement.value = setting.Value
@@ -1319,6 +1326,7 @@ class StringSettingValueEditorFactory extends SettingValueEditorFactory {
         descriptionSelector: (v, _) => v instanceof Object ? v['description'] : null,
         valueSelector: (v, _) => v instanceof Object ? v['value'] : v,
         defaultValueSelector: (v) => (v instanceof Object ? v['value'] : v) == setting.Value,
+        disabledSelector: (v) => (v instanceof Object ? v['disabled'] : false) === true,
       }))
       datalist.id = `list-${valueEditorElement.id}`
       valueEditorElement.setAttribute('list', datalist.id)
@@ -1546,7 +1554,8 @@ class SelectSettingValueEditorFactory extends SettingValueEditorFactory {
       textSelector: (v) => v instanceof Object ? (v['displayValue'] ?? v['value']) : v,
       descriptionSelector: (v, _) => v instanceof Object ? v['description'] : null,
       valueSelector: (v) => v instanceof Object ? v['value'] : v,
-      defaultValueSelector: (v) => setting.MultiSelect ? setting.Value != null && setting.Value.indexOf(v instanceof Object ? v['value'] : v) >= 0 : setting.Value == (v instanceof Object ? v['value'] : v)
+      defaultValueSelector: (v) => setting.MultiSelect ? setting.Value != null && setting.Value.indexOf(v instanceof Object ? v['value'] : v) >= 0 : setting.Value == (v instanceof Object ? v['value'] : v),
+      disabledSelector: (v) => (v instanceof Object ? v['disabled'] : false) === true,
     }))
 
     return {
@@ -1621,6 +1630,7 @@ class SelectRangeSettingValueEditorFactory extends SettingValueEditorFactory {
       descriptionSelector: (v, _) => v instanceof Object ? v['description'] : null,
       valueSelector: (_, i) => i,
       defaultValueSelector: (v) => (v instanceof Object ? v['value'] : v) == setting.Value,
+      disabledSelector: (v) => (v instanceof Object ? v['disabled'] : false) === true,
     }))
     datalist.id = `list-${valueEditorElement.id}`
     valueEditorElement.setAttribute('list', datalist.id)
@@ -1667,7 +1677,7 @@ class ListViewSettingValueEditorFactory extends SettingValueEditorFactory {
 
   /**
    * @param {ListViewValue} v 
-   * @returns string
+   * @returns {string}
    */
   #generateValues_textSelector(v) {
     return v['displayValue'] ?? JSON.stringify(v['value'])
@@ -1675,10 +1685,18 @@ class ListViewSettingValueEditorFactory extends SettingValueEditorFactory {
 
   /**
    * @param {ListViewValue} v 
-   * @returns string
+   * @returns {string}
    */
   #generateValues_descriptionSelector(v) {
     return v['description']
+  }
+
+  /**
+   * @param {ListViewValue} v 
+   * @returns {bool}
+   */
+  #generateValues_disabledSelector(v) {
+    return v['disabled'] ?? false
   }
 
   /**
@@ -1697,7 +1715,8 @@ class ListViewSettingValueEditorFactory extends SettingValueEditorFactory {
       textSelector: (v, _i) => this.#generateValues_textSelector(v),
       descriptionSelector: (v, _i) => this.#generateValues_descriptionSelector(v),
       valueSelector: (_v, _i) => null,
-      defaultValueSelector: (_i) => selectAllValues
+      defaultValueSelector: (_i) => selectAllValues,
+      disabledSelector: (v, _i) => this.#generateValues_disabledSelector(v),
     })
     return optionArray
   }
@@ -1707,12 +1726,15 @@ class ListViewSettingValueEditorFactory extends SettingValueEditorFactory {
    */
   #refreshExistingOptionsFromRawValues(element) {
     for (let option of element) {
+      /** @type {ListViewValue} */
       let rawValue = option.rawValue
       option.innerText = this.#generateValues_textSelector(rawValue)
       let description = this.#generateValues_descriptionSelector(rawValue)
       if (description) {
         option.title = description
       }
+      option.disabled = rawValue.disabled
+      option.classList.toggle("pseudo-disabled", rawValue.pseudoDisabled == true)
     }
   }
 
@@ -1745,7 +1767,10 @@ class ListViewSettingValueEditorFactory extends SettingValueEditorFactory {
     valueEditorElement.id = setting.GetAnchorKey()
     valueEditorElement.multiple = true
     valueEditorElement.title = `${setting.DisplayName ?? setting.Key}${setting.Description ? `: ${setting.Description}` : ''}`
-    valueEditorElement.append(...this.#generateValues(setting.Value ?? [], /*selectAllValues*/ false))
+
+    const options = this.#generateValues(setting.Value ?? [], /*selectAllValues*/ false)
+    options.forEach(option => option.classList.toggle("pseudo-disabled", option.rawValue.pseudoDisabled == true))
+    valueEditorElement.append(...options)
 
     return {
       valueEditorElement,
@@ -1760,9 +1785,12 @@ class ListViewSettingValueEditorFactory extends SettingValueEditorFactory {
             throw Error('`values` must be an array value when passed to `insertValues(values)`.')
           }
           const newEntries = this.#generateValues(values, /*selectAllValues*/ true)
+          /** @type {NodeListOf<HTMLOptionElement>} */
           const currentlySelected = valueEditorElement.querySelectorAll('option:checked')
           // TODO: determine if we should ALWAYS append to the end instead of after selected.
           if (currentlySelected.length > 0) {
+            // Clear the currently selected entries
+            valueEditorElement.selectedIndex = -1
             // Add them after the last selected one
             currentlySelected[currentlySelected.length - 1].after(...newEntries)
           }
@@ -1917,6 +1945,7 @@ export class SettingStore {
     key, options
   }
 }
+SettingStore.RegisterStoreInstance(SettingStore.VoidStoreInstance, "void")
 
 /**
  * A store with which settings are stored directly in memory and backed by an Object instance.
@@ -2329,8 +2358,11 @@ class Settings {
 
   /**
    * Adds a setting or group with the given configuration to the top-level settings.
-   * @param {string} settingOrGroupName The identifier of the setting or group being added.
-   * @param {settingConfiguration|groupConfiguration|string} configuration A JSON string or the parsed object configuration.
+   * @param {string} settingOrGroupName The identifier of the setting or group being added. If the value is null, the
+   *    configuration specified will be parsed implicitly as children of the root group.
+   * @param {settingConfiguration|groupConfiguration|string} configuration A JSON string or the parsed object
+   *    configuration. If the group name is null, the value must be a JSON object and its entries will be treated as
+   *    children to be added to the root namespace.
    */
   AddConfiguration(settingOrGroupName, configuration) {
     // TODO: do key validation and add a parameter to create groups along the way.
@@ -2338,6 +2370,9 @@ class Settings {
       configuration = JSON.parse(configuration)
     }
 
+    if (settingOrGroupName === null) {
+      settingOrGroupName = Settings.#defaultNamespace
+    }
     if (settingOrGroupName === Settings.#defaultNamespace) {
       // If no name was provided, assume we're importing a raw configuration JSON.
       for (let [nextKey, nextValue] of Object.entries(configuration)) {

@@ -200,6 +200,7 @@ function adjustForContrast(subjectRgb, refRgb, ratioTarget) {
  * @property {(value:TValue,index:number)=>string?} descriptionSelector Function to select a tooltip description from each entry. Returns null by default to disable the tooltip for the item.
  * @property {(value:TValue,index:number)=>any} valueSelector Function to select the underlying option value from each entry. Returns the raw entry by default.
  * @property {Number|(value:TValue)=>bool} defaultValueSelector Index of the default value before sorting or a function to test for the default value from each entry.
+ * @property {(value:TValue,index:number)=>bool} disabledSelector Function to determine if the option is in a disabled state.
  */
 
 /**
@@ -207,14 +208,15 @@ function adjustForContrast(subjectRgb, refRgb, ratioTarget) {
  * @template TOption The type of the options within the optionArray.
  * @param {TOption[]} optionArray An array from which <option> elements will be generated.
  * @param {generateHtmlOptionsParameters<TOption>} parameters Parameters defining how the elements will be generated.
- * @returns {Array<HTMLOptionElement|{rawValue:TOption}>} An array of <option> elements. Each element has an additional 'rawValue' property with the object used to create the option.
+ * @returns {Array<HTMLOptionElement & {rawValue:TOption}>} An array of <option> elements. Each element has an additional 'rawValue' property with the object used to create the option.
  */
 function generateHtmlOptions(optionArray, {
   sort = true,
   textSelector = (option) => option,
   descriptionSelector = () => null,
   valueSelector = (option) => option,
-  defaultValueSelector = () => false
+  defaultValueSelector = () => false,
+  disabledSelector = () => false
 } = {}) {
   // Cache the default value before we sort.
   // -1 means nothing is selected. <-1 is an error so choose the first item. >length is an error so choose the last item.
@@ -252,6 +254,9 @@ function generateHtmlOptions(optionArray, {
     option.innerText = textSelector(optionArray[i], i)
     if (defaultValueSelector && defaultValueSelector(optionArray[i])) {
       option.selected = true
+    }
+    if (disabledSelector(optionArray[i], i)) {
+      option.disabled = true
     }
     // Keep the raw value available for the consumer
     option.rawValue = optionArray[i]

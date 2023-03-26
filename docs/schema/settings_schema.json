@@ -26,6 +26,7 @@
       "anyOf": [
         {
           "enum": [
+            "void",
             "localStorage",
             "sessionStorage",
             "cookie",
@@ -86,7 +87,8 @@
           "type": "array",
           "minItems": 0,
           "items": {
-            "type": "string"
+            "type": "string",
+            "pattern": "^[^;]*$"
           },
           "uniqueItems": true,
           "default": [
@@ -465,7 +467,12 @@
           "type": "number"
         },
         "disabled": {
-          "description": "True to show the item as disabled and prevent selection of the entry by the user when displayed; otherwise, false.",
+          "description": "An optional setting to show the item as disabled and prevent selection of the entry by the user when the value is 'true'.",
+          "type": "boolean",
+          "default": false
+        },
+        "pseudoDisabled": {
+          "description": "An optional setting to give the appearance of being disabled while still being selectable by the user when the value is 'true'. This field is distinct from 'disabled' in that values are still selectable.",
           "type": "boolean",
           "default": false
         }

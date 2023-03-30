@@ -1141,6 +1141,11 @@ Setting.RegisterType(ListViewSetting, "list-view")
  */
 
 /**
+ * @callback _listViewSortCompareFn<TRawValue>
+ * @param {TRawValue} a
+ * @param {TRawValue} b
+ * @returns {number}
+ * 
  * @typedef _listViewSettingValueEditorConfiguration
  * @property {()=>any[]} valueGetter A getter to get the raw values of all the entries from `valueEditorElement`.
  * @property {()=>any[]} selectedValueGetter A getter to get the raw values of the selected entries from
@@ -1152,6 +1157,8 @@ Setting.RegisterType(ListViewSetting, "list-view")
  *    were backing the entries.
  * @property {()=>void} moveSelectedUp Consolidates and moves the selected entries up the list.
  * @property {()=>void} moveSelectedDown Consolidates and moves the selected entries down the list.
+ * @property {(compareFn:_listViewSortCompareFn)=>void} sortOptionValues Sorts the option list with the given value
+ *    comparison function. See Array.sort().
  * 
  * @typedef {settingValueEditorConfiguration<HTMLSelectElementWithExtendedOptions> & _listViewSettingValueEditorConfiguration} listViewSettingValueEditorConfiguration
  *    Generated objects and accessors defining a value editor instance.
@@ -1680,7 +1687,7 @@ class ListViewSettingValueEditorFactory extends SettingValueEditorFactory {
    * @returns {string}
    */
   #generateValues_textSelector(v) {
-    return v['displayValue'] ?? JSON.stringify(v['value'])
+    return v['displayValue'] ?? (typeof v['value'] === 'string' ? v['value'] : JSON.stringify(v['value']))
   }
 
   /**
@@ -1842,6 +1849,13 @@ class ListViewSettingValueEditorFactory extends SettingValueEditorFactory {
           }
           this.#updateSettingValue(setting, valueEditorElement)
           valueEditorElement.dispatchEvent(new Event('change'))
+        }
+      },
+      sortOptionValues: (compareFn) => {
+        if (typeof compareFn === 'function') {
+          const unsorted = [...valueEditorElement.options]
+          const sorted = unsorted.sort((left, right) => compareFn(left.rawValue, right.rawValue))
+          valueEditorElement.append(...sorted)
         }
       }
     }

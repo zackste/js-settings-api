@@ -478,7 +478,8 @@
         }
       },
       "required": [
-        "value"
+        "value",
+        "displayValue"
       ]
     },
     "hiddenSetting": {

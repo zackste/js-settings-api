@@ -1147,13 +1147,13 @@ Setting.RegisterType(ListViewSetting, "list-view")
  * @returns {number}
  * 
  * @typedef _listViewSettingValueEditorConfiguration
- * @property {()=>any[]} valueGetter A getter to get the raw values of all the entries from `valueEditorElement`.
- * @property {()=>any[]} selectedValueGetter A getter to get the raw values of the selected entries from
+ * @property {()=>ListViewValue[]} valueGetter A getter to get the raw values of all the entries from `valueEditorElement`.
+ * @property {()=>ListViewValue[]} selectedValueGetter A getter to get the raw values of the selected entries from
  *    `valueEditorElement`.
- * @property {(values:any[])=>void} insertValues Inserts the specified values as options into the select control.
+ * @property {(values:ListViewValue[])=>void} insertValues Inserts the specified values as options into the select control.
  * @property {()=>void} refreshValues Refreshes the displayed options from their raw values. No new entries are added
  *    and no entries are removed.
- * @property {()=>any[]} removeSelected Removes the selected entries from the control and returns the values that
+ * @property {()=>ListViewValue[]} removeSelected Removes the selected entries from the control and returns the values that
  *    were backing the entries.
  * @property {()=>void} moveSelectedUp Consolidates and moves the selected entries up the list.
  * @property {()=>void} moveSelectedDown Consolidates and moves the selected entries down the list.

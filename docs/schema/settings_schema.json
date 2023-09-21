@@ -72,13 +72,21 @@
               "default": "initial"
             },
             "save": {
-              "description": "Policy for saving values to the store. 'always' will save to the store on every 'set Value'. 'stale' will save to the store on 'set Value' if the value is considered stale. 'explicit' will only save to the store when 'Save()' is called on the setting.",
+              "description": "Policy for saving values to the store. 'always' will save to the store on every 'set Value'. 'stale' will save to the store on 'set Value' if the value is considered stale. 'explicit' will only save to the store when 'Save()' is called on the setting. Default: explicit.",
               "enum": [
                 "always",
                 "stale",
                 "explicit"
               ],
               "default": "explicit"
+            },
+            "stale": {
+              "description": "Policy for determining the staleness of the value when changes occur. 'allchanges' will treat all changes as stale. 'exceptrestore' will treat changes that restore the previously saved value (or the default if not set) as not stale and all other changes as stale. 'allchanges' is generally preferred to avoid retaining references to old objects. Default: allchanges.",
+              "enum": [
+                "allchanges",
+                "exceptrestore"
+              ],
+              "default": "allchanges"
             }
           }
         },

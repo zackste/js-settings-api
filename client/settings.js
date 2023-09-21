@@ -43,6 +43,18 @@ if (new URL(window.location.href).searchParams.has(clearSettingsParam)) {
   })
 }
 
+const usageStatistics = window.usageStatistics = {}
+function logUse(identifier, location = null) {
+  if (!location) {
+    location = new Error().stack?.split('\n', 3)[2]?.trim()
+  }
+  const name = `${identifier}:${location}`
+  if (!(name in usageStatistics)) {
+    usageStatistics[name] = 0
+  }
+  usageStatistics[name] += 1
+}
+
 /**
  * The default tag to include the setting or group with all settings and groups.
  */
@@ -60,6 +72,7 @@ const defaultTagsList = [IncludeAllSettingsTag]
 const defaultCachePolicy = {
   load: 'initial',
   save: 'explicit',
+  stale: 'allchanges'
 }
 
 //#region Type definitions
@@ -70,12 +83,15 @@ const defaultCachePolicy = {
  *    'initial' to load only on the first read.
  * @property {'always'|'stale'|'explicit'} save Save policy can be 'always' to save on every value update, 'stale' to
  *    save on every value update if the value has changed, or 'explicit' to save only when `.Save()` is called.
+ * @property {'allchanges'|'exceptrestore'} stale Staleness policy to treat all changes as stale or to treat changes
+ *    that restore the original value as not stale. By default, this should be 'allchanges' to avoid retaining
+ *    references to old objects.
  */
 
 /**
  * Default values when creating a setting or group to be used when not overridden in the entry's configuration.
  * @typedef defaultCreateFromConfiguration
- * @property {string?} defaultStore The default store in which settings will be saved. This will resolve to the Void
+ * @property {string|SettingStore|null} defaultStore The default store in which settings will be saved. This will resolve to the Void
  *    store if not specified by default.
  * @property {cachePolicy?} defaultCachePolicy The default cache policy. This will resolve to the value of
  *    `defaultCachePolicy` by default.
@@ -86,7 +102,7 @@ const defaultCachePolicy = {
  * @typedef _groupEntryConfiguration GroupEntry configuration
  * @property {string?} description The optional description of the setting or group.
  * @property {number?} order The optional order of the setting or group. By default, order will be FIFO order.
- * @property {string?} store The store in which the setting, or the default for settings in the case of a group, will
+ * @property {string|SettingStore|null} store The store in which the setting, or the default for settings in the case of a group, will
  *     be stored. This will be inherited by default.
  * @property {string?} displayName The optional readable name of the setting or group to show in UI. By default, the
  *     raw setting or group key will be used.
@@ -218,7 +234,7 @@ class GroupEntry {
    */
   #key
   /**
-   * @type {string}
+   * @type {string?}
    */
   #description
   /**
@@ -226,11 +242,11 @@ class GroupEntry {
    */
   #order
   /**
-   * @type {SettingStore}
+   * @type {string|SettingStore|null}
    */
   #store
   /**
-   * @type {string}
+   * @type {string?}
    */
   #displayName
   /**
@@ -374,6 +390,15 @@ class GroupEntry {
   }
 
   /**
+   * Recursively restores setting values from the setting store.
+   * @param {loadOptions} options Options to pass to the store.
+   * @returns Void if a Group or the loaded value if a Setting. The value is also cached and can be retrieved from the `Value` property.
+   */
+  Load({ force, ...options } = {}) {
+    force, options
+  }
+
+  /**
    * A convenience method to generate a unique identifier that can be used as an element or anchor id. If the id needs to be consistent across refreshes, set 'unique' to 'false'.
    * @param {bool} unique True to generate a unique id for every call; otherwise, false to generate the same id for every call. Default: false.
    * @returns {string} The generated id.
@@ -387,6 +412,10 @@ class GroupEntry {
    * @returns {SettingStore} The resolved store instance.
    */
   GetStore() {
+    if (this.Store instanceof SettingStore) {
+      // Short-circuit the lookup if we're referencing a store instance.
+      return this.Store
+    }
     const foundStore = SettingStore.GetStoreInstance(this.Store)
     if (!foundStore) {
       // No store was specified so we'll use a placeholder
@@ -394,6 +423,38 @@ class GroupEntry {
       return SettingStore.VoidStoreInstance
     }
     return foundStore
+  }
+
+  /**
+   * 
+   * @param {object} options 
+   * @param {boolean} options.grouped 
+   * @param {boolean} options.includeDefaults 
+   * @returns {exportedSettingsGrouped}
+   */
+  toJSON(options = { grouped: false, includeDefaults: false }) {
+    logUse('GroupEntry.toJSON')
+    if (this instanceof Group) {
+      logUse('GroupEntry.toJSON.group')
+      let result = {}
+      let iterable = options.grouped ? this.EnumerateChildren() : this.Enumerate()
+      for (const value of iterable) {
+        if (!options.grouped && value instanceof Group) {
+          continue
+        }
+        const childValue = value.toJSON(options)
+        if (childValue != undefined && (!(childValue instanceof Object) || Object.keys(childValue).length != 0)) {
+          result[options.grouped ? value.ShortKey : value.Key] = childValue
+        }
+      }
+      return result
+    }
+    else {
+      logUse('GroupEntry.toJSON.notgroup')
+      if (this instanceof Setting && (options.includeDefaults || this.Value != this.DefaultValue)) {
+        return JSON.stringify(this.Value, Stringifier.Replacer)
+      }
+    }
   }
 }
 
@@ -528,6 +589,16 @@ export class Group extends GroupEntry {
   }
 
   /**
+   * Recursively restore each setting's value from the setting store. This will overwrite any stale values.
+   * @param {loadOptions} options Options to pass to the store.
+   */
+  Load({ force = false, ...options } = {}) {
+    for (let child of Object.values(this.#children)) {
+      child.Load({ force, ...options })
+    }
+  }
+
+  /**
    * Enumerates the descendants of this group.
    * @param {bool} settingsOnly True to only include settings; otherwise, groups and settings will be enumerated.
    *    Default: false.
@@ -565,17 +636,18 @@ export class Group extends GroupEntry {
   }
 
   /**
-   * Gets a JSON representation of the group. This will include the states of all settings, including default values.
-   * @returns An object that can be safely converted to a JSON string. The result can be safely exported or imported.
+   * Exports the settings to a JSON object of setting keys to stringified values. This object can be safely stringified.
+   * @param {Object} options Options for exporting.
+   * @param {boolean} options.grouped True to nest settings into child objects for each group or false to export a flat
+   *    object of keys to values. Deep JSON trees can sometimes be helpful or save space, but can also have the
+   *    opposite effect. Default: false.
+   * @param {boolean} options.includeDefaults True to include values that are equivalent to their defaults or false to
+   *    exclude values in their default states. Default: false.
+   * @returns {Object<string,string|Object<string,string|{}>>} Either an object with all properties being strings if
+   *    `includeDefaults` is false; otherwise, an object with nested objects where leaves are all strings.
    */
-  toJSON() {
-    const result = {}
-    for (let value of this.Enumerate(/*settingsOnly*/ true)) {
-      //if (value.Value != value.DefaultValue) {
-      result[value.Key] = JSON.stringify(value)
-      //}
-    }
-    return result
+  toJSON(options = { grouped: false, includeDefaults: false }) {
+    return super.toJSON(options)
   }
 }
 
@@ -665,11 +737,15 @@ export class Setting extends GroupEntry {
 
   #loaded = false
   #stale = false
+  #staleCache
   #eventValueChange
   #value
   #defaultValue
+  /** @type {string?} */
   #type
+  /** @type {string?} */
   #valueEditor
+  /** @type {string} */
   #storeKey
 
   /**
@@ -725,6 +801,9 @@ export class Setting extends GroupEntry {
       this.GetStore().Save(this.StoreKey, stringifiedValue, options)
       this.#stale = false
       this.#loaded = true
+      if (this.CachePolicy.stale === 'exceptrestore') {
+        this.#staleCache = this.#value
+      }
     }
   }
 
@@ -749,6 +828,9 @@ export class Setting extends GroupEntry {
     }
     this.#stale = false
     this.#loaded = true
+    if (this.CachePolicy.stale === 'exceptrestore') {
+      this.#staleCache = this.#value
+    }
   }
 
   /**
@@ -779,7 +861,7 @@ export class Setting extends GroupEntry {
    * reference types whose members are not observed for changes.
    */
   get Stale() {
-    return this.#stale || this.#value instanceof Object || this.#value instanceof Array
+    return this.#stale && (this.CachePolicy.stale !== 'exceptrestore' || this.#value !== this.#staleCache) || this.#value instanceof Object || this.#value instanceof Array
   }
 
   /**
@@ -1068,9 +1150,11 @@ class SelectSetting extends Setting {
 Setting.RegisterType(SelectSetting, "select")
 
 /**
+ * @template {any} [TValue=any] The value type
+ * 
  * @typedef ListViewValue
  * @property {string?} displayValue
- * @property {any} value
+ * @property {TValue} value
  * @property {string?} description
  * @property {boolean?} preventRemove
  * @property {number?} order
@@ -1340,7 +1424,7 @@ class StringSettingValueEditorFactory extends SettingValueEditorFactory {
       datalist.htmlFor = valueEditorElement.id
 
       if (setting.StrictOptions || setting.CustomConfiguration.strictOptions) {
-        valueEditorElement.addEventListener("input", (ev) => {
+        valueEditorElement.addEventListener("change", (_ev) => {
           if (options.findIndex((v) => (v instanceof Object ? v['value'] : v) === valueEditorElement.value) < 0) {
             valueEditorElement.setCustomValidity("Text value must match one of the suggested options. Try clearing the text box and selecting from the suggestion list.")
           }
@@ -1514,7 +1598,16 @@ class SelectSettingValueEditorFactory extends SettingValueEditorFactory {
    * @param {HTMLSelectElement} element 
    */
   #getValue(setting, element) {
-    return setting.MultiSelect ? [...element.selectedOptions].map((valueElement) => valueElement.value) : element.value
+    const selectedValues = [...element.selectedOptions].map((valueElement) => this.#getSingleValue(valueElement.rawValue))
+    return setting.MultiSelect ? selectedValues : selectedValues[0]
+  }
+
+  /**
+   * 
+   * @param {SettingOptionValue} optionValue 
+   */
+  #getSingleValue(optionValue) {
+    return optionValue instanceof Object ? optionValue['value'] : optionValue
   }
 
   /**
@@ -1560,8 +1653,8 @@ class SelectSettingValueEditorFactory extends SettingValueEditorFactory {
       sort: false,
       textSelector: (v) => v instanceof Object ? (v['displayValue'] ?? v['value']) : v,
       descriptionSelector: (v, _) => v instanceof Object ? v['description'] : null,
-      valueSelector: (v) => v instanceof Object ? v['value'] : v,
-      defaultValueSelector: (v) => setting.MultiSelect ? setting.Value != null && setting.Value.indexOf(v instanceof Object ? v['value'] : v) >= 0 : setting.Value == (v instanceof Object ? v['value'] : v),
+      valueSelector: this.#getSingleValue,
+      defaultValueSelector: (v) => setting.MultiSelect ? setting.Value != null && setting.Value.indexOf(this.#getSingleValue(v)) >= 0 : setting.Value == this.#getSingleValue(v),
       disabledSelector: (v) => (v instanceof Object ? v['disabled'] : false) === true,
     }))
 
@@ -1964,22 +2057,71 @@ SettingStore.RegisterStoreInstance(SettingStore.VoidStoreInstance, "void")
 /**
  * A store with which settings are stored directly in memory and backed by an Object instance.
  */
-class MemorySettingStore extends SettingStore {
-  #storage = {}
+export class ObjectSettingStore extends SettingStore {
+  #storage
+
+  /**
+   * @param {Object<string,any>} storage An object with optional default values used to back this setting store.
+   */
+  constructor(storage = {}) {
+    super()
+    if (!storage || !(storage instanceof Object)) {
+      throw Error('Must initialize the storage with an object instance only.')
+    }
+    this.#storage = storage
+  }
+
+  /**
+   * Gets or sets the backing object for the store.
+   */
+  get State() {
+    return this.#storage
+  }
+  set State(value) {
+    this.#storage = value
+  }
+
+  #getValue(key) {
+    const parts = key.split('.')
+    let currentValue = this.#storage
+    let currentKey = parts.shift()
+    while (parts.length > 0 && currentValue != null && currentKey in currentValue) {
+      currentValue = currentValue[currentKey]
+      currentKey = parts.shift()
+    }
+    if (parts.length > 0) {
+      return undefined
+    }
+    return currentValue[currentKey]
+  }
+
+  #setValue(key, value) {
+    const parts = key.split('.')
+    let currentValue = this.#storage
+    let currentKey = parts.shift()
+    while (parts.length > 0 && currentValue != null) {
+      if (!(currentKey in currentValue)) {
+        currentValue[currentKey] = {}
+      }
+      currentValue = currentValue[currentKey]
+      currentKey = parts.shift()
+    }
+    currentValue[currentKey] = value
+  }
 
   Load(key) {
-    return this.#storage[key]
+    return JSON.stringify(this.#getValue(key), Stringifier.Replacer)
   }
 
   Save(key, value) {
-    this.#storage[key] = value
+    this.#setValue(key, JSON.parse(value, Stringifier.Reviver))
   }
 
   Remove(key) {
     delete this.#storage[key]
   }
 }
-SettingStore.RegisterStoreInstance(new MemorySettingStore(), "memory")
+SettingStore.RegisterStoreInstance(new ObjectSettingStore(), "memory")
 
 /**
  * A store with which settings are backed by a `Storage` instance.
@@ -2134,7 +2276,8 @@ export class Stringifier {
 
   /**
    * Unregisters the stringifier currently registered to the given type.
-   * @param {(new())|string} type The type or type name of the value being stringified. This will be compared with
+   * @template TSerializable
+   * @param {(new()=>TSerializable)|string} type The type or type name of the value being stringified. This will be compared with
    *    `instanceof`.
    * @returns {boolean} True if it was found and unregistered; otherwise, false.
    */
@@ -2146,9 +2289,9 @@ export class Stringifier {
    * Gets the registered stringifier for the given type.
    * @template TSerializable
    * @template TSerialized
-   * @param {(new())|string} type The type or type name of the value being stringified. This will be compared with
+   * @param {(new()=>TSerializable)|string} type The type or type name of the value being stringified. This will be compared with
    *    `instanceof`.
-   * @returns {[new(),stringifyReplacer<TSerializable,TSerialized>?,stringifyReviver<TSerializable,TSerialized>?]}
+   * @returns {[new()=>TSerializable,stringifyReplacer<TSerializable,TSerialized>?,stringifyReviver<TSerializable,TSerialized>?]?}
    *    The registered stringifier replacer and reviver.
    */
   static GetStringifier(type) {

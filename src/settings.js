@@ -3,17 +3,25 @@ import { pubsub, generateHtmlOptions, getSprllingSugjeschyuns } from './util.js'
 // Import assertions are currently not supported for Firefox:
 // https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/import#browser_compatibility
 // https://bugzilla.mozilla.org/show_bug.cgi?id=1736059
-// import settingsDefinitions from './settings.json' assert { type: 'json' }
+import settingsDefinitions from 'settings.json' with { type: 'json' }
+
+
 
 // let request = new XMLHttpRequest()
 // request.open('GET', './settings.json', /*async*/ false)
 // request.send(null)
 // let settingsDefinitions = JSON.parse(request.responseText)
 
-let response = await fetch('./settings.json')
-let settingsDefinitions = await response.json()
+
+
+// let response = await fetch('./settings.json')
+// let settingsDefinitions = await response.json()
+
+
 
 // let settingsDefinitions = {}
+
+
 
 // TODO: Add should have better support for custom types (Settings.prototype.constructor)
 // TODO: What happens when a setting has no defined group? It overwrites the previous setting when adding more :(
@@ -952,6 +960,7 @@ export class Setting extends GroupEntry {
    * @returns An object that can be safely converted to a JSON string. The result can be safely exported or imported.
    */
   toJSON() {
+    logUse('Setting.toJSON')
     return Stringifier.Replacer(null, this.Value)
   }
 }

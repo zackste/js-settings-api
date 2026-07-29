@@ -1,0 +1,75 @@
+.main-content {
+    display: flex;
+    flex-wrap: wrap;
+    grid-gap: 1em;
+}
+
+.reverse {
+    flex-direction: row-reverse;
+}
+
+#heroheader {
+    min-height: 20px;
+    display: flex;
+    justify-content: space-between;
+}
+
+#darkModeCheckbox {
+    float: right;
+    margin-right: 40px;
+}
+
+.status-floater {
+    position: fixed;
+    top: 5px;
+    right: 5px;
+    display: flex;
+    gap: 5px;
+}
+
+.status-floater>* {
+    display: none;
+}
+
+.status-floater.connected .connected {
+    display: block;
+}
+
+.status-floater.disconnected .disconnected {
+    display: block;
+}
+
+.status-floater.audio-enabled .audio-on {
+    display: block;
+}
+
+.status-floater.audio-disabled .audio-off {
+    display: block;
+}
+
+.status-floater .audio-on,
+.status-floater .audio-off {
+    cursor: pointer;
+}
+
+.lowvis-text {
+    color: lightgrey;
+}
+
+options-panel {
+    min-width: 500px;
+    overflow-y: auto;
+    max-height: 500px;
+}
+
+cue-editor p {
+    display: flex;
+    flex-direction: column;
+    grid-gap: 5px;
+}
+
+cue-editor button {
+    width: fit-content;
+    align-self: center;
+    margin: 5px;
+}

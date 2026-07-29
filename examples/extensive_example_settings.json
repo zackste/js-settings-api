@@ -1,0 +1,655 @@
+{
+  "$schema": "../docs/schema/settings_schema.json",
+  "Layout": {
+    "description": "Manage the layout of panels and tabs.",
+    "store": "localStorage",
+    "cachePolicy": {
+      "save": "always"
+    },
+    "settings": {
+      "HelperSettings": {
+        "description": "Helpers used for tab layout. These are not intended to be changed at runtime and all entries are normally hidden.",
+        "tags": [],
+        "store": "memory",
+        "cachePolicy": {
+          "load": "initial",
+          "save": "explicit"
+        },
+        "settings": {
+          "PanelStyleChooser": {
+            "type": "string",
+            "displayName": "Custom panel style",
+            "description": "Specify a custom style string to set for the new panel.",
+            "options": [
+              {
+                "displayValue": "Give me some space!",
+                "description": "Set the left and right margins to 20px.",
+                "value": "margin:0px 20px 0px 20px;"
+              },
+              {
+                "displayValue": "Inverted colors",
+                "description": "Invert the colors of the tabs within the panel.",
+                "value": "filter: invert(1);"
+              }
+            ],
+            "value": "",
+            "placeholder": "Optionally specify a style string to add to the new panel."
+          },
+          "PanelClassChooser": {
+            "type": "select",
+            "displayName": "Panel style selector",
+            "description": "Select the type of panel to create.",
+            "notes": "Any classes listed here must be defined somewhere accessible from the root frame. So far, they've been described in 'main.css'. Any entry can have multiple classes joined by spaces.",
+            "options": [
+              {
+                "displayValue": "Default panel type",
+                "description": "A panel that has no specific dimensions or layout.",
+                "value": ""
+              },
+              {
+                "displayValue": "Full width panel",
+                "description": "A panel that extends the full width of the view with no height restrictions.",
+                "value": "fullwidth"
+              },
+              {
+                "displayValue": "Square 500px panel",
+                "description": "A 550px tall by 550px wide panel. Overflowing tabs will have scrollbars.",
+                "value": "square500"
+              },
+              {
+                "displayValue": "Max square 500px panel",
+                "description": "An unsized panel that is 550px tall max by 550px wide max. Overflowing tabs will have scrollbars.",
+                "value": "maxsquare500"
+              }
+            ],
+            "value": "",
+            "placeholder": "Optionally specify a style string to add to the new panel."
+          }
+        }
+      },
+      "LockTabs": {
+        "type": "bool",
+        "displayName": "Lock all tabs",
+        "description": "Lock all tabs in place to prevent rearrangement.",
+        "value": false
+      },
+      "ReverseLayoutDirection": {
+        "type": "bool",
+        "displayName": "Reverse layout direction",
+        "description": "When enabled, reverses the flow layout direction of panels to align panels on the right. Default is to align on the left.",
+        "value": false
+      },
+      "PanelLayout": {
+        "type": "hidden",
+        "displayName": "Add tab panels",
+        "description": "Add new empty tab panels into which you can drag tabs and customize the layout. Select the type of panel and optionally add custom style code. Empty panels will not be saved and will be removed on refresh.",
+        "value": []
+      }
+    }
+  },
+  "Notifications": {
+    "store": "localStorage",
+    "description": "Settings for pop-up, sound, speech, and other notification surfaces.",
+    "cachePolicy": {
+      "save": "always"
+    },
+    "settings": {
+      "RepairSound": {
+        "type": "hidden",
+        "displayName": "Repair broken sound",
+        "description": "Sounds and speech can sometimes stop working. Use this function to attempt to repair sound and speech playback. Additional measures may be required, such as restarting the browser."
+      },
+      "PopupDuration": {
+        "type": "range",
+        "displayName": "Pop-up duration",
+        "description": "The time in seconds for which notification pop-ups are visible before automatically dismissing. A value of '0' will disable pop-up notifications.",
+        "displayUnits": "s",
+        "value": 3.0,
+        "min": 0,
+        "max": 30,
+        "step": 0.1
+      },
+      "MessageSpamTimeout": {
+        "type": "range",
+        "displayName": "Notification spamming timeout",
+        "description": "The minimum time between notifications for the same, repeated message before another one can be triggered. This prevents spamming notifications, but notifications blocked during this time will not be re-played.",
+        "displayUnits": "s",
+        "value": 0,
+        "min": 0,
+        "max": 5,
+        "step": 0.1
+      },
+      "RemovedAlertTriggers": {
+        "type": "hidden",
+        "description": "Default triggers from 'Notifications.AlertTriggers' that have been removed. This is filled on load with the 'displayValue' values from from the default 'value' from the setting. This strategy lets us merge new triggers with customized triggers.",
+        "value": []
+      },
+      "AlertTriggers": {
+        "type": "list-view",
+        "displayName": "Triggers and alerts",
+        "description": "Create and modify alerts and notifications that are triggered by log messages. Selected entries can be edited, removed, or moved, but all listed entries are active.",
+        "value": [
+          {
+            "displayValue": "Charm break",
+            "value": {
+              "trigger": "^\\[.*\\] Your charm spell has worn off.",
+              "sound": "alert"
+            }
+          },
+          {
+            "displayValue": "SD Pop",
+            "value": {
+              "trigger": "^\\[.*\\] Some Dude begins to cast a spell.*",
+              "sound": "alert",
+              "dm": [
+                "0000000000000000000000000000000000000000000000000000000000000000",
+                "1111111111111111111111111111111111111111111111111111111111111111"
+              ]
+            }
+          },
+          {
+            "displayValue": "QUAKE",
+            "value": {
+              "trigger": "^\\[.*\\] Thor emits a sinister laugh as *",
+              "sound": "alert",
+              "dm": [
+                "0000000000000000000000000000000000000000000000000000000000000000",
+                "1111111111111111111111111111111111111111111111111111111111111111"
+              ]
+            }
+          },
+          {
+            "displayValue": "RING 8 POP",
+            "value": {
+              "trigger": "^\\[.*\\] Some Otherguy begins to cast a spell.*",
+              "sound": "alert",
+              "dm": [
+                "0000000000000000000000000000000000000000000000000000000000000000"
+              ]
+            }
+          },
+          {
+            "displayValue": "Spell inturrupted",
+            "value": {
+              "trigger": "^\\[.*\\] Your spell is interrupted\\.?",
+              "sound": "fail"
+            }
+          },
+          {
+            "displayValue": "Spell did not take hold",
+            "value": {
+              "trigger": "^\\[.*\\] Your spell did not take hold\\.?",
+              "sound": "fail"
+            }
+          },
+          {
+            "displayValue": "Target resisted",
+            "value": {
+              "example": "[Sat Feb 06 18:17:05 2021] Your target resisted the Specific Spell spell.",
+              "trigger": "^\\[.*\\] Your target resisted the (.*) spell.",
+              "sound": "fail",
+              "fn": "speakStatic",
+              "fnStaticParameters": {
+                "staticPhrase": "resist"
+              }
+            }
+          },
+          {
+            "displayValue": "Kingdom",
+            "value": {
+              "example": "[Sun Jan 30 21:20:36 2022] Duderino tells the people, '!KMT - Minmax'",
+              "trigger": "^\\[.*\\] \\w+ tells the people, '![kK](\\w+).*",
+              "sound": "alert"
+            }
+          },
+          {
+            "displayValue": "Pet tell",
+            "value": {
+              "example": "[Wed Dec 21 21:50:28 2022] MyPet tells you, 'Attacking bad guy, My Dude.'",
+              "trigger": "^\\[.*\\] (?<speaker>\\w+) tells (?<audience>you), '(?<phrase>.+, My Dude.)'",
+              "_sound": "alert",
+              "_fn": "speakFirstMatchGroup",
+              "__fn": "characterSpeaks"
+            }
+          },
+          {
+            "displayValue": "tell",
+            "value": {
+              "trigger": "^\\[.*\\] (?<speaker>\\w+) tells (?<audience>you), '(?<phrase>.+)'",
+              "sound": "alert",
+              "_fn": "speakFirstMatchGroup",
+              "fn": "characterSpeaks"
+            }
+          },
+          {
+            "displayValue": "group say",
+            "value": {
+              "trigger": "^\\[.*\\] (?<speaker>\\w+) tells the (?<audience>group), '(?<phrase>.+)'",
+              "_sound": "info",
+              "_fn": "speakStatic",
+              "_fnStaticParameters": {
+                "staticPhrase": "group"
+              },
+              "fn": "characterSpeaks",
+              "example": "[Fri Jan 20 24:51:36 2023] BuddyBro tells the group, 'Where am I? Who are you? The quick brown fox jumped over the lazy dog.'."
+            }
+          },
+          {
+            "displayValue": "out of character",
+            "value": {
+              "example": "[Wed Jul 06 23:17:05 2022] MysteryDude says out of character, 'You picked wrong, you lose'",
+              "trigger": "^\\[.*\\] (?<speaker>\\w+) says out of character, '(?<phrase>.+)'",
+              "fn": "characterSpeaks"
+            }
+          },
+          {
+            "displayValue": "test tell the bros",
+            "value": {
+              "trigger": "^\\[.*\\] (?<speaker>You) tell (?<audience>your bros), '(?<phrase>.+)'",
+              "fn": "characterSpeaks"
+            }
+          },
+          {
+            "displayValue": "Invisibility fading",
+            "value": {
+              "example": "[Sun Feb 07 21:23:17 2021] You feel yourself starting to become opaque.",
+              "trigger": "^\\[.*\\] You feel yourself starting to become opaque.",
+              "sound": "alert"
+            }
+          },
+          {
+            "displayValue": "Group invite",
+            "value": {
+              "example": "[Sun Feb 07 21:51:51 2021] To join the fellowship, click on the 'PARTY ON' option, or 'PARTY FOUL' to cancel.",
+              "trigger": "^\\[.*\\] To join the fellowship, click on the 'PARTY ON' option, or 'PARTY FOUL' to cancel.",
+              "sound": "invite"
+            }
+          },
+          {
+            "displayValue": "Assist",
+            "value": {
+              "trigger": "^\\[.*\\] .*\\Wassist(me)?\\b",
+              "regexOptions": "i",
+              "sound": "assist"
+            }
+          }
+        ]
+      },
+      "AnnounceRampageTargets": {
+        "type": "bool",
+        "displayName": "Announce rampage targets",
+        "description": "When enabled, announces when a mob's rampage target changes.",
+        "value": true
+      },
+      "Voice": {
+        "displayName": "Voice",
+        "description": "Speech settings for spoken notifications.",
+        "settings": {
+          "VoiceForNonCharacters": {
+            "type": "select",
+            "options": [
+              "Disabled"
+            ],
+            "value": "Disabled",
+            "description": "Select the voice to use for text-to-speech (TTS) when messages cannot be attributed to a player.",
+            "displayName": "Default voice"
+          },
+          "VoicesForCharacters": {
+            "type": "select",
+            "multiselect": true,
+            "options": [],
+            "value": [],
+            "description": "Select the voices that can be used when reading player and NPC speech notifications.",
+            "displayName": "Voices for players and NPCs"
+          },
+          "AssignedVoicesSelector": {
+            "store": "void",
+            "tags": [],
+            "cachePolicy": {
+              "load": "always",
+              "save": "explicit"
+            },
+            "type": "select",
+            "options": [],
+            "description": "Select the voice to be used for the specified speaker.",
+            "displayName": "Select a voice"
+          },
+          "AssignedVoices": {
+            "type": "list-view",
+            "description": "Assign a specific voice to a specific players or NPC.",
+            "displayName": "Assigned voices",
+            "value": []
+          },
+          "TextReplacements": {
+            "type": "list-view",
+            "displayName": "Replacements and acronyms",
+            "description": "Expand or replace acronymns and matching regular expressions with given phrases when spoken. Entries are processed iteratively in order from first to last.",
+            "value": [
+              {
+                "displayValue": "afk",
+                "value": "away from keyboard"
+              },
+              {
+                "displayValue": "bbq",
+                "value": "barbeque"
+              },
+              {
+                "displayValue": "brb",
+                "value": "be right back"
+              },
+              {
+                "displayValue": "CH",
+                "value": "complete heal"
+              },
+              {
+                "displayValue": "LF",
+                "value": "looking for"
+              },
+              {
+                "displayValue": "\\/ran\\s+(\\d+)",
+                "value": "type slash ran $2"
+              },
+              {
+                "displayValue": "cc",
+                "value": "camp check"
+              },
+              {
+                "displayValue": "lfg",
+                "value": "\"Let froggy go!\""
+              },
+              {
+                "displayValue": "rng",
+                "value": "random number generator"
+              },
+              {
+                "displayValue": "wtb",
+                "value": "want to buy"
+              },
+              {
+                "displayValue": "oom",
+                "value": "out of manna"
+              }
+            ]
+          },
+          "RemovedTextReplacements": {
+            "type": "hidden",
+            "description": "Default entries from 'Notifications.Voice.TextReplacements' that have been removed. This is filled on load with the 'displayValue' values from from the default 'value' from the setting. This strategy lets us merge new entries with customized entries.",
+            "value": []
+          },
+          "Rate": {
+            "type": "range",
+            "displayName": "Speech rate",
+            "description": "Set the rate of speech at which phrases are spoken with higher values being faster, lower values being slower, and a middle rate of '1x' being the normal, default rate of speech.",
+            "notes": "Spec says this can go up to 10, but I haven't found any voices that can go above 3x and most don't go above 2x. https://developer.mozilla.org/en-US/docs/Web/API/SpeechSynthesisUtterance/rate",
+            "displayUnits": "x",
+            "min": 0.5,
+            "max": 3,
+            "step": 0.1,
+            "value": 1
+          }
+        }
+      }
+    }
+  },
+  "Accessibility": {
+    "description": "Settings for color themes and accessibility.",
+    "cachePolicy": {
+      "save": "always"
+    },
+    "store": "localStorage",
+    "settings": {
+      "DarkMode": {
+        "type": "hidden"
+      },
+      "HighVisToggles": {
+        "type": "bool",
+        "displayName": "Symbolic toggles",
+        "description": "Displays check mark and cross mark symbols for the on and off states of toggles.",
+        "value": false
+      },
+      "EnableAllAnimations": {
+        "type": "bool",
+        "displayName": "Enable animations",
+        "description": "Enables all animations, including animations in the map. When disabling, changes that would animate smoothly to new states while enabled will snap to new states immediately and continuous animations will stop in their current or initial states.",
+        "value": true
+      }
+    }
+  },
+  "MapExplorer": {
+    "cachePolicy": {
+      "save": "always"
+    },
+    "store": "localStorage",
+    "displayName": "Maps",
+    "description": "Settings for the SVG map.",
+    "tags": [
+      "MapExplorerDirect"
+    ],
+    "settings": {
+      "PlayerIcon": {
+        "type": "select",
+        "description": "Select the icon indicating your location on the map.",
+        "displayName": "Player icon",
+        "value": "playerBlink",
+        "options": [
+          "playerBlink",
+          "playerHungry",
+          "starPlayer"
+        ]
+      },
+      "AutoCenterOnPlayer": {
+        "type": "bool",
+        "displayName": "Auto-center on player",
+        "description": "Automatically centers the map on the player whenever a location update is logged.",
+        "value": true
+      },
+      "IncludeLayer1Files": {
+        "type": "bool",
+        "displayName": "Enable layer 1 data",
+        "description": "Enables waypoint and point-of-interest markers on the map. The 'Points of interest' selector will not be populated when disabled.",
+        "value": true
+      },
+      "IncludeLayer2Files": {
+        "type": "bool",
+        "displayName": "Enable layer 2 data",
+        "description": "Enables annotations like the compass rose at the coordinates (0,0,0) and other drawn metadata.",
+        "value": true
+      },
+      "TargetContrast": {
+        "type": "range",
+        "displayName": "Contrast ratio",
+        "description": "Target contrast ratio between foreground elements and the background from 1:1 to 21:1. A best attempt will be made to match this while maintaining hue. Reload the map or change zones to pick up changes.",
+        "min": 1,
+        "max": 21,
+        "step": 0.05,
+        "value": 1.25,
+        "displayUnits": ":1",
+        "tags": [
+          "IncludeAllSettings"
+        ]
+      },
+      "PoiIndicators": {
+        "type": "select",
+        "displayName": "Waypoint indicators",
+        "description": "Waypoint and point-of-interest indicator icon.",
+        "value": "Contextual",
+        "options": [
+          {
+            "description": "All available indicators are displayed.",
+            "value": "All"
+          },
+          {
+            "description": "If the player is on the map, direction lines are visible; otherwise, pins are used for waypoints.",
+            "value": "Contextual"
+          },
+          {
+            "description": "If the player is on the map, lines are drawn from the player's last location to the waypoint; otherwise, no idicators are visible.",
+            "value": "Directions"
+          },
+          {
+            "description": "Pins point to each visible waypoint.",
+            "value": "Pins"
+          }
+        ]
+      },
+      "ZoomOnCenterWidth": {
+        "type": "range",
+        "displayName": "Center on player zoom distance",
+        "description": "Sets the zoom distance that will be set when the 'Center on last player location' button is clicked on the map.",
+        "min": 100,
+        "max": 5000,
+        "step": 10,
+        "value": 700,
+        "displayUnits": "px",
+        "tags": [
+          "IncludeAllSettings"
+        ]
+      },
+      "DrawPlayerPath": {
+        "type": "bool",
+        "displayName": "Draw player path",
+        "description": "Draws the path taken by the player by tracing each previous location in order.",
+        "value": false
+      },
+      "FollowZoneTransitions": {
+        "type": "bool",
+        "displayName": "Follow zone transitions",
+        "description": "Each time the zone changes, the map will do a best effort to center on the location where the player most likely arrived. This is a best effort based on a heuristic that matches the last zone to a gate, zone line, or other point of interest likely associated with a zone start point. Note: 'Enable layer 1 data' must be enabled on the map.",
+        "value": true,
+        "tags": [
+          "IncludeAllSettings"
+        ]
+      },
+      "ShowCoordinates": {
+        "type": "select",
+        "displayName": "Show distance",
+        "description": "Shows the location, distance, and cardinal direction of the closest selected point of interest.",
+        "multiselect": false,
+        "options": [
+          {
+            "displayValue": "Disabled",
+            "value": null
+          },
+          {
+            "displayValue": "Distance only",
+            "value": "distanceonly"
+          },
+          {
+            "displayValue": "With location",
+            "value": "distanceandlocation"
+          }
+        ],
+        "value": "distanceonly"
+      }
+    }
+  },
+  "Logs": {
+    "description": "Settings for displaying logs.",
+    "cachePolicy": {
+      "save": "always"
+    },
+    "store": "localStorage",
+    "settings": {
+      "ShowLastNLines": {
+        "type": "select",
+        "displayName": "Displayed line count limit",
+        "description": "Limits the number of visible lines in the logs. Filtering filters over the available data, but limits the displayed results to the number selected.",
+        "valueEditor": "select-range",
+        "displayUnits": " lines",
+        "value": "Infinity",
+        "options": [
+          100,
+          200,
+          300,
+          400,
+          500,
+          750,
+          1000,
+          2000,
+          3000,
+          4000,
+          5000,
+          7500,
+          10000,
+          20000,
+          30000,
+          40000,
+          50000,
+          75000,
+          100000,
+          "Infinity"
+        ],
+        "tags": []
+      },
+      "MaxPanelHeight": {
+        "type": "string",
+        "displayName": "Log panel height",
+        "description": "Set the height of the log panel that will be shown before the vertical scrollbar appears. The height can also be resized by dragging the lower right corner of the log. You can capture the current log height or manually specify a height of 'auto' or in the format '000px' where '000' is a number greater than 0.",
+        "pattern": "^auto|(0|[1-9]\\d*)px$",
+        "value": "auto"
+      },
+      "ShowCharacter": {
+        "type": "select",
+        "displayName": "Show character name",
+        "description": "Show player character source name alongside log entries. This is useful if multiple logs are being monitored simultaneously. Changes will apply to new logs only.",
+        "options": [
+          {
+            "displayValue": "Disabled",
+            "description": "Disables player names entirely.",
+            "value": "disabled"
+          },
+          {
+            "displayValue": "New characters",
+            "description": "Names will be hidden until a second character starts logging.",
+            "value": "newcharacterdetected"
+          },
+          {
+            "displayValue": "Single comment on game start.",
+            "description": "Adds a comment line to the logs when the character changes and the game start message is logged at the same time.",
+            "value": "commentonly"
+          },
+          {
+            "displayValue": "Always",
+            "description": "Character names will always appear next to log lines",
+            "value": "always"
+          }
+        ],
+        "value": "newcharacterdetected"
+      },
+      "ShowPreciseTimestamp": {
+        "type": "select",
+        "displayName": "Show Precise Timestamp",
+        "description": "Show. Changes will apply to new logs only.",
+        "options": [
+          {
+            "displayValue": "Disabled",
+            "description": "Hides high precision timestamp entirely.",
+            "value": "disabled"
+          },
+          {
+            "displayValue": "Full Nanosecond Stamps",
+            "description": "Shows nanosecond resolution full-timestamps",
+            "value": "nanosecondTimestamp"
+          },
+          {
+            "displayValue": "Seconds.Milliseconds",
+            "description": "Shows a Seconds.Milliseconds formatted timestamp, Second from startup",
+            "value": "secondsDotMilliseconds"
+          }
+        ],
+        "value": "disabled"
+      }
+    }
+  },
+  "StatsPanel": {
+    "cachePolicy": {
+      "save": "always"
+    },
+    "store": "localStorage",
+    "settings": {
+      "StatsWindowSize": {
+        "type": "hidden"
+      }
+    }
+  }
+}

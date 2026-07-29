@@ -1,0 +1,65 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "type": "node",
+            "request": "launch",
+            "name": "Run tsserver",
+            "runtimeExecutable": "tsserver",
+            "cwd": "${workspaceFolder}",
+            "args": []
+        },
+        {
+            "type": "chrome",
+            "request": "launch",
+            "name": "Launch Chrome against localhost",
+            "url": "http://localhost:8080/${input:startPage}",
+            "webRoot": "${workspaceFolder}",
+            // "preLaunchTask": "npm: test-server"
+        },
+        {
+            "type": "msedge",
+            "request": "launch",
+            "name": "Launch Edge against localhost",
+            "url": "http://localhost:8080/${input:startPage}",
+            "webRoot": "${workspaceFolder}",
+            // "preLaunchTask": "npm: test-server"
+        },
+        {
+            "type": "node",
+            "request": "launch",
+            "name": "Launch test server on localhost:8080",
+            "program": "${workspaceFolder}/bin/test-server/main-test-server.js",
+            "args": [
+                "--server-root", "${workspaceFolder}"
+            ],
+            "localRoot": "${workspaceFolder}",
+            "preLaunchTask": "npm: build",
+        }
+    ],
+    "compounds": [
+        {
+            "name": "Debug Edge against localhost:8080",
+            "configurations": [
+                "Launch test server on localhost:8080",
+                "Launch Edge against localhost"
+            ],
+            "stopAll": true,
+            "presentation": {
+                "hidden": false,
+                "group": "Group 1",
+                "order": 1
+            }
+        }
+    ],
+    "inputs": [
+        {
+            "type": "pickString",
+            "id": "startPage",
+            "options": [
+                "examples/extensive_example.html"
+            ],
+            "description": "Select the start page"
+        }
+    ]
+}

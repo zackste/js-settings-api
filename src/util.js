@@ -1,25 +1,14 @@
 export {
-  debounce,
   debounceUntilStable,
   pubsub,
-  adjustForContrast,
-  contrastRatio,
-  relativeLuminance,
   generateHtmlOptions,
   createOptionSeparator,
-  getSprllingSugjeschyuns
-}
-
-function debounce(fn, time) {
-  let timer = 0;
-  return function () {
-    if (!timer) {
-      timer = setTimeout(() => {
-        timer = 0
-        fn.apply(this, arguments)
-      }, time);
-    }
-  }
+  getSprllingSugjeschyuns,
+  /* -- consider removing these unused functions -- */
+  adjustForContrast,
+  contrastRatio,
+  relativeLuminance
+  /* ---------------------------------------------- */
 }
 
 /**
@@ -41,7 +30,7 @@ function debounce(fn, time) {
  *          cancel Cancels the debouncing timer if it is still running.
  *          isRunning Gets whether the debounce timer is running. Returns true if it is running; otherwise, returns false.
  */
-function debounceUntilStable (fn, time, { context = null, aggregator = null } = {}) {
+function debounceUntilStable(fn, time, { context = null, aggregator = null } = {}) {
   let nextDeferredCheckTime
   let deferredProcessingTimer = 0
   let deferredArguments
@@ -52,7 +41,7 @@ function debounceUntilStable (fn, time, { context = null, aggregator = null } = 
     const isRunning = !!deferredProcessingTimer
     clearTimeout(deferredProcessingTimer)
     deferredProcessingTimer = 0
-    if(isRunning && context != null) {
+    if (isRunning && context != null) {
       console.log(`Debounce timer ${cancelled ? 'cancelled' : 'stopped'}${context}.`)
     }
   }
@@ -62,7 +51,7 @@ function debounceUntilStable (fn, time, { context = null, aggregator = null } = 
       cancelTimer(/*cancelled*/ false)
       if (context != null) { console.log(`Running debounced callee${context}.`) }
       fn.apply(this, deferredArguments)
-    } else{
+    } else {
       if (context != null) { console.log(`Debounce timer extended${context}. Checking back in ${nextDeferredCheckTime - Date.now()}ms.`) }
       deferredProcessingTimer = setTimeout(checkForWorkAndRun, Math.max(nextDeferredCheckTime - Date.now(), 15))
     }
@@ -86,16 +75,16 @@ function debounceUntilStable (fn, time, { context = null, aggregator = null } = 
   }
 }
 
-function pubsub () {
+function pubsub() {
   const listeners = []
 
-  function pub () {
+  function pub() {
     listeners.forEach((fn) => {
       fn.apply(this, arguments)
     })
   }
 
-  function sub (fn) {
+  function sub(fn) {
     listeners.push(fn)
     return function () {
       let index = listeners.indexOf(fn)
@@ -145,8 +134,8 @@ function contrastRatio(l1, l2) {
  */
 function adjustForContrast(subjectRgb, refRgb, ratioTarget) {
 
-  let relLumSubject = relativeLuminance({r: subjectRgb.r, g: subjectRgb.g, b: subjectRgb.b})
-  let relLumRef = relativeLuminance({r: refRgb.r, g: refRgb.g, b: refRgb.b})
+  let relLumSubject = relativeLuminance({ r: subjectRgb.r, g: subjectRgb.g, b: subjectRgb.b })
+  let relLumRef = relativeLuminance({ r: refRgb.r, g: refRgb.g, b: refRgb.b })
   let originalContrastRatio = contrastRatio(relLumSubject, relLumRef)
 
   let result = {

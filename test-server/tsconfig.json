@@ -1,0 +1,7 @@
+{
+  "extends": "../tsconfig.root.json",
+  // Visit https://aka.ms/tsconfig to read more about this file
+  "compilerOptions": {
+    "outDir": "../bin/test-server"
+  }
+}

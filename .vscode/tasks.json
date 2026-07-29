@@ -1,0 +1,45 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "type": "npm",
+            "script": "build",
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "problemMatcher": [],
+            "dependsOn": [
+                "install"
+            ],
+            "label": "npm: build",
+            "detail": "Compilation tasks for TypeScript and other intermediate steps."
+        },
+        {
+            "type": "npm",
+            "script": "install",
+            "group": "build",
+            "problemMatcher": [],
+            "label": "npm: install",
+            "detail": "install dependencies from package"
+        },
+        {
+            "type": "npm",
+            "script": "test",
+            "group": "build",
+            "dependsOn": [
+                "build"
+            ],
+            "problemMatcher": [],
+            "label": "npm: test",
+            // "detail": "echo \"Error: no test specified\" && exit 1"
+        },
+        {
+            "type": "npm",
+            "script": "test-server",
+            "group": "none",
+            "label": "npm: test-server",
+            "isBackground": true
+        }
+    ]
+}

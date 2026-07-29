@@ -1,0 +1,146 @@
+/* Checkbox as a slider toggle. */
+
+@layer toggle,
+highvis,
+darklight;
+
+@layer toggle {
+
+    :root,
+    :host {
+        --color-toggle-border: #b2b2b2;
+        --color-toggle-borderhover: #9a9a9a;
+        --color-toggle-checked: #bcb5ff;
+        --color-toggle-thumb: #767676;
+        --color-toggle-thumbhover: #616161;
+        --color-toggle-unchecked: #efefef;
+        --color-toggle-darklight-thumb: #ffffff;
+        --color-toggle-darklight-thumbhover: #dddddd;
+        --color-toggle-highvis-thumb: #ffffff;
+        --color-toggle-highvis-thumbhover: #dddddd;
+    }
+
+    :root.color-scheme-dark,
+    :host(.color-scheme-dark),
+    .color-scheme-dark {
+        --color-toggle-border: #888888;
+        --color-toggle-borderhover: #eaeaea;
+        --color-toggle-checked: #4922e4;
+        --color-toggle-thumb: #a4a4a4;
+        --color-toggle-thumbhover: #d8d8d8;
+        --color-toggle-unchecked: Field;
+        --color-toggle-darklight-thumb: #222222;
+        --color-toggle-darklight-thumbhover: #333333;
+        --color-toggle-highvis-thumb: #222222;
+        --color-toggle-highvis-thumbhover: #333333;
+    }
+
+    .checkbox-toggle,
+    .checkbox-toggles input[type=checkbox] {
+        appearance: none;
+        width: 36px;
+        height: 14px;
+        margin: 4px 3px;
+        position: relative;
+        background-color: var(--color-toggle-unchecked);
+        transition: background-color .15s ease;
+        border-color: var(--color-toggle-border);
+        border-style: solid;
+        border-width: 1px;
+        border-radius: 7px;
+        vertical-align: bottom;
+    }
+
+    .checkbox-toggle:hover,
+    .checkbox-toggles input[type=checkbox]:hover {
+        border-color: var(--color-toggle-borderhover);
+    }
+
+    .checkbox-toggle:checked,
+    .checkbox-toggles input[type=checkbox]:checked {
+        background-color: var(--color-toggle-checked);
+    }
+
+    .checkbox-toggle::after,
+    .checkbox-toggles input[type=checkbox]::after {
+        width: 20px;
+        height: 20px;
+        top: -4px;
+        left: -3px;
+        transition: left .15s ease;
+        position: absolute;
+        cursor: pointer;
+        background-color: var(--color-toggle-thumb);
+        border-radius: 50%;
+        /* border-style: solid; */
+        /* border-width: 1px; */
+        /* border-color: var(--color-toggle-border); */
+        content: " ";
+    }
+
+    .checkbox-toggle:hover::after,
+    .checkbox-toggles input[type=checkbox]:hover::after {
+        background-color: var(--color-toggle-thumbhover);
+        /* border-color: var(--color-toggle-borderhover); */
+    }
+
+    .checkbox-toggle:checked::after,
+    .checkbox-toggles input[type=checkbox]:checked::after {
+        left: 16px;
+    }
+}
+
+@layer darklight {
+    .checkbox-toggle-darklight::after {
+        font-size: 10pt;
+        text-align: center;
+        content: '☀️';
+        background-color: var(--color-toggle-darklight-thumb);
+        margin: -1px;
+        border-style: solid;
+        border-width: 1px;
+        border-color: var(--color-toggle-border);
+    }
+
+    .checkbox-toggle-darklight:hover:after {
+        background-color: var(--color-toggle-darklight-thumbhover);
+        border-color: var(--color-toggle-borderhover);
+    }
+
+    .checkbox-toggle-darklight:checked:after {
+        content: '🌙';
+    }
+}
+
+
+
+@layer highvis {
+
+    .checkbox-toggle-highvis.checkbox-toggle::after,
+    .checkbox-toggles-highvis .checkbox-toggle::after,
+    .checkbox-toggles-highvis .checkbox-toggles input[type=checkbox]::after,
+    :host(.checkbox-toggles-highvis) input[type=checkbox]::after {
+        font-size: 10.5pt;
+        text-align: center;
+        content: '❌';
+        background-color: var(--color-toggle-highvis-thumb);
+        margin: -1px;
+        border-style: solid;
+        border-width: 1px;
+        border-color: var(--color-toggle-borderhover);
+    }
+
+    .checkbox-toggle-highvis.checkbox-toggle:hover::after,
+    .checkbox-toggles-highvis .checkbox-toggle:hover::after,
+    .checkbox-toggles-highvis .checkbox-toggles input[type=checkbox]:hover::after,
+    :host(.checkbox-toggles-highvis) input[type=checkbox]:hover::after {
+        background-color: var(--color-toggle-highvis-thumbhover);
+    }
+
+    .checkbox-toggle-highvis.checkbox-toggle:checked:after,
+    .checkbox-toggles-highvis .checkbox-toggle:checked:after,
+    .checkbox-toggles-highvis .checkbox-toggles input[type=checkbox]:checked::after,
+    :host(.checkbox-toggles-highvis) input[type=checkbox]:checked::after {
+        content: '✔️';
+    }
+}

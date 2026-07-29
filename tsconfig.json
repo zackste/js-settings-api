@@ -1,0 +1,7 @@
+{
+  "references": [
+    {
+      "path": "./test-server/tsconfig.json"
+    }
+  ]
+}

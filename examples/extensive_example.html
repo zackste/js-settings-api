@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Extensive Example</title>
+
+  <link href="resources/main.css" rel="stylesheet">
+  <link href="resources/main-dark.css" media="(prefers-color-scheme:dark)" rel="stylesheet">
+
+  <script type="importmap">
+    {
+      "imports": {
+        "settings.js": "../src/settings.js",
+        "settings.json": "./extensive_example_settings.json",
+        "ui.js": "./resources/ui.js",
+        "util.js": "../src/util.js"
+      }
+    }
+  </script>
+  <!-- <script type="module" src="../src/settings.js"></script> -->
+  <script type="module" src="resources/modal-dialog.js"></script>
+  <script type="module" src="resources/notifications.js"></script>
+  <script type="module" src="resources/options-panel.js"></script>
+  <script type="module" src="resources/ui.js"></script>
+</head>
+
+<body>
+  <input type="checkbox" id="darkModeCheckbox" class="checkbox-toggle checkbox-toggle-darklight"
+    title="Sets the color scheme to dark." />
+  <div class='main-content checkbox-toggles' id="content">
+    <div>
+      Some test content.
+    </div>
+    <div id="example-line-number-slider" style="margin: 1em;border: 1px solid orange;padding: 3px;">
+      <div>
+        This example changes a setting not tagged for the default "IncludeAllSettings" tag used by the options panel.
+        Hovering over the control still shows the full description of the setting.
+      </div>
+      <script type="module">
+        import Settings from 'settings.js'
+
+        function buildLineNumberSlider() {
+          const showLastNLinesSetting = Settings.Get('Logs.ShowLastNLines')
+          showLastNLinesSetting.OnValueChange(() => console.log(`Updated ${showLastNLinesSetting.Key} to ${showLastNLinesSetting.Value}`))
+
+          let lineCountOutput = document.createElement('output')
+          lineCountOutput.style.width = "6em"
+          lineCountOutput.style.display = "inline-block"
+          lineCountOutput.style.textAlign = "right"
+
+          // Create the value editor for the setting.
+          let { valueEditorElement, supportElements, valueGetter, displayValueGetter } = showLastNLinesSetting.CreateValueEditor()
+          lineCountOutput.htmlFor.add(valueEditorElement.id)
+          const valueUpdater = () => lineCountOutput.value = (displayValueGetter ?? valueGetter)() + showLastNLinesSetting.DisplayUnits
+          valueEditorElement.addEventListener('input', valueUpdater)
+          valueUpdater()
+
+          let label = document.createElement('label')
+          label.append(document.createTextNode('Show last '), lineCountOutput, document.createTextNode(': '), valueEditorElement, ...(supportElements ?? []))
+
+          return label
+        }
+
+        document.getElementById('example-line-number-slider').appendChild(buildLineNumberSlider())
+      </script>
+    </div>
+    <div id="example-duplicate-setting-editor" style="margin: 1em;border: 1px solid orange;padding: 3px;">
+      <div>
+        This example shows a setting editor for a setting that is already shown in the options panel. Implicit
+        refreshing isn't implemented, so changing the value here directly refreshes the setting in the options panel but
+        the reverse doesn't update this toggle automatically without refreshing.
+      </div>
+      <script type="module">
+        import Settings from 'settings.js'
+
+        function buildLockTabsEditor() {
+          const selectedSetting = Settings.Get('Layout.LockTabs')
+          selectedSetting.OnValueChange(() => {
+            console.log(`Updated ${selectedSetting.Key} to ${selectedSetting.Value}`)
+            const optionsPanel = document.querySelector('options-panel')
+            optionsPanel.RefreshSetting(selectedSetting.Key)
+          })
+
+          let lineCountOutput = document.createElement('output')
+          lineCountOutput.style.width = "6em"
+          lineCountOutput.style.display = "inline-block"
+          lineCountOutput.style.textAlign = "right"
+
+          // Create the value editor for the setting.
+          let { valueEditorElement, supportElements, valueGetter, displayValueGetter } = selectedSetting.CreateValueEditor()
+          lineCountOutput.htmlFor.add(valueEditorElement.id)
+          const valueUpdater = () => lineCountOutput.value = (displayValueGetter ?? valueGetter)() + selectedSetting.DisplayUnits
+          valueEditorElement.addEventListener('input', valueUpdater)
+          valueUpdater()
+
+          let label = document.createElement('label')
+          label.append(document.createTextNode('Lock tabs: '), lineCountOutput, document.createTextNode(': '), valueEditorElement, ...(supportElements ?? []))
+
+          return label
+        }
+
+        document.getElementById('example-duplicate-setting-editor').appendChild(buildLockTabsEditor())
+      </script>
+    </div>
+  </div>
+  <options-panel class="checkbox-toggles" filename="exported_extensive_example_settings.json"></options-panel>
+  <div class="status-floater">
+    <span class="connected" title="Connected to server">&#x1F4F6;</span>
+    <span class="disconnected" title="Disconnected from server - Refresh to reconnect">&#x274C;</span>
+    <span class="audio-on" title="Audio enabled">&#x1F50A;</span>
+    <span class="audio-off" title="Audio disabled">&#x1F507;</span>
+  </div>
+  <modal-dialog id="modal-dialog"></modal-dialog>
+</body>
+
+</html>

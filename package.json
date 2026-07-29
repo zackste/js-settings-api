@@ -1,0 +1,28 @@
+{
+  "name": "js_settings_api",
+  "version": "1.0.0",
+  "description": "An extensive module for customizing and stanardizing persisted and temporary state information in JavaScript.",
+  "license": "ISC",
+  "author": "",
+  "type": "module",
+  "main": "src/settings.js",
+  "directories": {
+    "doc": "docs",
+    "example": "examples",
+    "test": "test",
+    "test-server": "test-server"
+  },
+  "scripts": {
+    "build": "tsc --build",
+    "watch": "tsc --watch",
+    "clean": "tsc --build --clean",
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "test-server": "node ./test-server/main-test-server.js"
+  },
+  "devDependencies": {
+    "@types/node": "^26.0.1",
+    "typescript": "^6.0.3",
+    "webpack": "^5.108.1",
+    "webpack-cli": "^7.1.0"
+  }
+}

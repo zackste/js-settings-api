@@ -1,0 +1,11 @@
+.disable-animation,
+.disable-animation *,
+.disable-animation ::before,
+.disable-animation ::after,
+:host(.disable-animation) *,
+:host(.disable-animation) ::before,
+:host(.disable-animation) ::after {
+    transition-property: none !important;
+    transform: none !important;
+    animation: none !important;
+}

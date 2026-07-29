@@ -1,0 +1,162 @@
+@import url(toggle.css);
+@import url(accessibility.css);
+
+options-panel,
+:host(options-panel) {
+    --color-groupmembers-background: inherit;
+
+    color-scheme: light
+}
+
+.color-scheme-dark options-panel,
+options-panel.color-scheme-dark,
+:root.color-scheme-dark :host,
+:host(options-panel.color-scheme-dark) {
+    --color-groupmembers-background: #33333388;
+
+    color-scheme: dark
+}
+
+options-panel,
+:host(options-panel) {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+.setting-group {
+    margin-top: 10px;
+    margin-bottom: 30px;
+}
+
+.setting-group-name,
+.setting-root-static>.setting-value .setting-value-name,
+.setting-root-dynamic>.setting-value .setting-value-name {
+    font-size: 2em;
+    font-variant-caps: small-caps;
+}
+
+.setting-group-members .setting-group-name {
+    font-size: 1.5em;
+}
+
+.setting-group-members .setting-group-members .setting-group-name {
+    font-size: 1.2em !important;
+    font-weight: bold;
+}
+
+.setting-group-members {
+    border-radius: 5px;
+    box-shadow: 0px 1px 4px #000000bb;
+    background: var(--color-groupmembers-background);
+    padding: 16px 16px 4px 16px;
+}
+
+.setting-value {
+    margin-bottom: 20px;
+}
+
+.setting-group-members .setting-value-name {
+    font-weight: bold;
+    font-variant-caps: all-small-caps;
+    min-width: 200px;
+}
+
+.setting-group-description {
+    margin-bottom: 10px;
+    color: sys
+}
+
+.setting-group-description,
+.setting-value-description {
+    float: none;
+}
+
+.setting-group-name-anchor,
+.setting-value-name-anchor {
+    visibility: hidden;
+    font-weight: normal;
+    font-variant-caps: all-small-caps;
+}
+
+.setting-group-name:hover .setting-group-name-anchor,
+.setting-value-name:hover .setting-value-name-anchor {
+    visibility: visible;
+}
+
+.setting-value-labelwrap {
+    display: inline-block;
+    width: 100%;
+}
+
+.setting-value-configuratorwrap {
+    display: flex;
+    flex-direction: column;
+    min-width: 150px;
+    max-width: 45%;
+    width: 45%;
+    float: right;
+    padding-left: 30px;
+}
+
+.setting-value-configuratorwrap.setting-reload-required::after {
+    content: 'A page reload or refresh is required to finish making changes.';
+    color: #ff4500;
+    font-weight: bold;
+    font-variant-caps: all-small-caps;
+    text-align: right;
+}
+
+/* .setting-value-configurator {
+} */
+
+.setting-value-output {
+    text-align: right;
+    flex: auto
+}
+
+.setting-custom-button {
+    margin-right: 5px;
+    margin-top: 5px;
+}
+
+.setting-buttonholder-right {
+    margin-left: auto;
+}
+
+@keyframes highlightedFadeColor {
+    0% {
+        background-color: #00000000;
+    }
+
+    20% {
+        background-color: #66880044;
+    }
+
+    100% {
+        background-color: #66770022;
+    }
+}
+
+.highlighted {
+    animation: highlightedFadeColor 2s ease-in-out;
+    background-color: #66770022;
+    border-radius: 3px;
+}
+
+options-panel input[type=checkbox],
+:host(options-panel) input[type=checkbox] {
+    align-self: end;
+}
+
+options-panel select[multiple],
+:host(options-panel) select[multiple] {
+    min-height: 10em;
+}
+
+options-panel select[multiple] .pseudo-disabled,
+:host(options-panel) select[multiple] .pseudo-disabled {
+    color: graytext;
+}
+options-panel select[multiple] .pseudo-disabled::before,
+:host(options-panel) select[multiple] .pseudo-disabled::before {
+    content: '(Disabled) ';
+}

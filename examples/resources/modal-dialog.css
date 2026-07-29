@@ -1,0 +1,89 @@
+:root,
+:host {
+    --color-modal-dialog-lightdismiss: #555555bb;
+    --color-modal-dialog-contentbackground: #eeeeeeff;
+}
+
+:root.color-scheme-dark,
+:host(.color-scheme-dark),
+.color-scheme-dark {
+    --color-modal-dialog-lightdismiss: #222222bb;
+    --color-modal-dialog-contentbackground: #333333ff;
+}
+
+modal-dialog {
+    visibility: hidden;
+    opacity: 0%;
+    position: fixed;
+    width: 100%;
+    height: 100%;
+    top: 0px;
+    left: 0px;
+    margin: 0px;
+    padding: 0px;
+    z-index: 100;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    /* transition: opacity,visibility 0.2s ease-in-out; */
+    transition-property: opacity, visibility;
+    transition-duration: 0.2s;
+    transition-timing-function: ease-out;
+
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+modal-dialog.visible {
+    visibility: visible;
+    opacity: 100%;
+
+    /* transition: all 0.2s ease-in-out; */
+    transition-property: opacity, visibility;
+    transition-duration: 0.2s;
+    transition-timing-function: ease-out;
+}
+
+modal-dialog .light-dismiss {
+    width: 100%;
+    height: 100%;
+    background-color: var(--color-modal-dialog-lightdismiss);
+}
+
+modal-dialog .dialog-container {
+    min-width: 100px;
+    max-width: 95%;
+    min-height: 100px;
+    max-height: 95%;
+    position: absolute;
+    z-index: 101;
+    background-color: var(--color-modal-dialog-contentbackground);
+    flex: 1;
+    padding: 16px;
+    border-radius: 5px;
+    box-shadow: 0px 1px 4px #000000bb;
+}
+
+/* Hide the content wrapper as soon as we dismiss the last content while the light-dismiss background fades out. */
+modal-dialog:not(.visible) .dialog-container {
+    display: none;
+}
+
+modal-dialog .dialog-container>* {
+    display: block;
+    visibility: hidden;
+    opacity: 0%;
+    height: 0px;
+}
+
+modal-dialog .dialog-container>*:last-child {
+    display: block;
+    visibility: visible;
+    opacity: 100%;
+    height: auto;
+
+    /* transition: all 0.2s ease-in-out; */
+    transition-property: opacity, visibility;
+    transition-duration: 0.2s;
+    transition-timing-function: ease-out;
+}
